@@ -21,9 +21,12 @@ if (!$codigoProcesso || $codigoProcesso <= 0) {
 // ------------------------------------------------------
 $sql = "
     SELECT *,
+    p.proces_nome AS processo,
+    e.ent_nome AS entidade,
     cs.candsub_fundo AS cand_taxa
     FROM factura
     LEFT JOIN processo p ON p.proces_check = fact_proces_check
+    LEFT JOIN entidade e ON e.ent_cod = fact_ent_cod
     LEFT JOIN candidaturas_submetidas cs ON cs.candsub_codigo = p.proces_cand
     WHERE fact_proces_check = :codigoProcesso
       AND fact_tipo IN ('FTN', 'NC', 'FTC', 'IND', 'RPR','IVA')
@@ -109,15 +112,10 @@ function celulaValor($valor, $classe = '')
 function calcularValoresFatura($row)
 {
     $valor = (float)($row['fact_valor'] ?? 0);
-
     $caucao = (float)($row['fact_duovalor'] ?? 0);
-
     $garantia = (float)($row['fact_garban'] ?? 0);
-
     $outros = (float)($row['fact_duocga'] ?? 0);
-
     $iva = (float)($row['fact_iva'] ?? 0);
-
     $tipo = $row['fact_tipo'] ?? '';
 
     // Tratamento das notas de crédito
@@ -144,7 +142,12 @@ function calcularValoresFatura($row)
 
     $privado = round($imputado * (1 - $row['cand_taxa']) , 2);
 
+    $processo = $row['processo'];
+    $entidade = $row['entidade'];
+
     return [
+        'processo'  => $processo,
+        'entidade'  => $entidade,
         'valor'    => $valor,
         'caucao'   => $caucao,
         'subtotal' => $subtotal,
@@ -392,16 +395,20 @@ foreach ($grupos as $tipo => $grupo) {
         $autoNumero = $row['fact_auto_num'] ?? '';
         $autoData = $row['fact_auto_data'] ?? '';
 
-        // ----------------------------------------------
+        // --------------------------------------------------
         // LINHA DO DOCUMENTO
-        // ----------------------------------------------
+        // --------------------------------------------------
+
         echo "
-            <tr class='linha-documento'>
-                <td class='text-left'>" . escapar($expediente) . "</td>
-                <td class='text-left'>" . escapar($documento) . "</td>
-                <td class='text-center'>" . escapar($dataFatura) . "</td>
-                <td class='text-center'>" . escapar($autoNumero) . "</td>
-                <td class='text-center'>" . escapar($autoData) . "</td>
+        <tr class='linha-documento'
+            data-processo='" . escapar($row['processo'] ?? '') . "'
+            data-entidade='" . escapar($row['entidade'] ?? '') . "'>
+
+            <td class='text-left'>" . escapar($expediente) . "</td>
+            <td class='text-left'>" . escapar($documento) . "</td>
+            <td class='text-center'>" . escapar($dataFatura) . "</td>
+            <td class='text-center'>" . escapar($autoNumero) . "</td>
+            <td class='text-center'>" . escapar($autoData) . "</td>
         ";
 
         // Colunas monetárias

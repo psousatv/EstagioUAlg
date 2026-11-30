@@ -265,7 +265,10 @@ $(document).ready(function () {
                         </div>
 
                         <!-- Valores financeiros -->
+                        
+                        <div class="kpi-metrica-label">Execução Contratual</div>
                         <div class="kpi-separador"></div>
+                        
                         <div class="kpi-seccao">
                             <div class="kpi-metricas">
                                 <div class="kpi-metrica">
@@ -292,6 +295,7 @@ $(document).ready(function () {
                         </div>
 
                         <!-- Valores elegíveis -->
+                        <div class="kpi-metrica-label">Execução Candidatura</div>
                         <div class="kpi-separador"></div>
                         <div class="kpi-seccao">
 

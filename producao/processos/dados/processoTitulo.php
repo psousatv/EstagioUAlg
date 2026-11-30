@@ -41,7 +41,7 @@ echo  '
 
             <button class="btn btn-light border" 
                     style="padding: 6px 14px;"
-                    onclick="processoSelected('.$row["proces_check"].')"
+                    onclick="imprimeRelatorio('.$row["proces_check"].')"
                     title="Imprimir">
                 <i class="fa fa-print fa-lg"></i>
             </button>

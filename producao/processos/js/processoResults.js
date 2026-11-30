@@ -434,3 +434,692 @@ function formatarData(data) {
   if (isNaN(d)) return data;
   return d.toLocaleDateString("pt-PT");
 }
+
+function imprimeRelatorio() {
+
+  // ==================================================
+  // LOCALIZAR E VALIDAR A TABELA
+  // ==================================================
+
+  const tabela = document.querySelector('.balanco-table');
+
+  if (!tabela) {
+      alert('Não foi possível localizar a tabela de balanço.');
+      return;
+  }
+
+  const linhas = tabela.querySelectorAll(
+      'tbody tr.linha-documento'
+  );
+
+  if (!linhas.length) {
+      alert('Não existem documentos para imprimir.');
+      return;
+  }
+
+  // ==================================================
+  // IDENTIFICAÇÃO DO PROCESSO
+  // ==================================================
+
+  const nomeProcesso =
+      (linhas[0].dataset.processo || '').trim() ||
+      'Processo não identificado';
+
+  const codigoProcesso =
+      tabela.dataset.processo ||
+      new URLSearchParams(window.location.search)
+          .get('codigoProcesso') ||
+      '';
+
+  // ==================================================
+  // CONFIGURAÇÃO DO PDF — A4 VERTICAL
+  // ==================================================
+
+  const { jsPDF } = window.jspdf;
+
+  const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4'
+  });
+
+  const larguraPagina = doc.internal.pageSize.getWidth();
+  const alturaPagina = doc.internal.pageSize.getHeight();
+
+  const margem = 10;
+  const larguraUtil = larguraPagina - margem * 2;
+
+  const azul = [23, 76, 120];
+  const branco = [255, 255, 255];
+  const cinzento = [237, 241, 245];
+
+  const dataEmissao = new Date().toLocaleDateString('pt-PT');
+
+  // ==================================================
+  // DIMENSIONAMENTO DINÂMICO DO CABEÇALHO
+  // ==================================================
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+
+  const linhasNomeProcesso = doc.splitTextToSize(
+      nomeProcesso,
+      larguraUtil - 8
+  );
+
+  const alturaCabecalho =
+      16 + (linhasNomeProcesso.length * 5);
+
+  const posicaoInformacao =
+      10 + alturaCabecalho + 6;
+
+  const inicioTabela =
+      posicaoInformacao + 5;
+
+  // ==================================================
+  // CONVERSÃO DE VALORES MONETÁRIOS
+  // ==================================================
+
+  function converterValor(valor) {
+
+      return Number(
+          String(valor || '0')
+              .replace(/\s/g, '')
+              .replace(/\./g, '')
+              .replace(',', '.')
+              .replace(/€/g, '')
+              .replace(/−/g, '-')
+      ) || 0;
+
+  }
+
+  // ==================================================
+  // CABEÇALHO DA TABELA
+  // ==================================================
+
+  const cabecalho = [[
+      'Expediente',
+      'Auto',
+      'Data',
+      'Documento',
+      'Valor',
+      'IVA'
+  ]];
+
+  const corpo = [];
+
+  // ==================================================
+  // AGRUPAR DOCUMENTOS POR ENTIDADE
+  // ==================================================
+
+  const grupos = new Map();
+
+  let totalGeralValor = 0;
+  let totalGeralIVA = 0;
+
+  linhas.forEach(linha => {
+
+      const celulas = Array.from(linha.cells).map(
+          celula => celula.textContent.trim()
+      );
+
+      // ----------------------------------------------
+      // IDENTIFICAÇÃO DA ENTIDADE
+      // ----------------------------------------------
+
+      const entidade =
+          (linha.dataset.entidade || '').trim() ||
+          'Entidade não identificada';
+
+      const chaveEntidade =
+          entidade.toLocaleUpperCase('pt-PT');
+
+      // ----------------------------------------------
+      // IDENTIFICAÇÃO DO DOCUMENTO
+      // ----------------------------------------------
+
+      const documento = celulas[1];
+
+      const tipo = documento
+          .split('_')[0]
+          .trim()
+          .toUpperCase();
+
+      // ----------------------------------------------
+      // VALORES MONETÁRIOS EM CÊNTIMOS
+      // ----------------------------------------------
+
+      const valor = Math.round(
+          converterValor(celulas[5]) * 100
+      );
+
+      const iva = Math.round(
+          converterValor(celulas[9]) * 100
+      );
+
+      // ----------------------------------------------
+      // CRIAR GRUPO DA ENTIDADE
+      // ----------------------------------------------
+
+      if (!grupos.has(chaveEntidade)) {
+
+          grupos.set(chaveEntidade, {
+              entidade: entidade,
+              documentos: [],
+              totalValor: 0,
+              totalIVA: 0
+          });
+
+      }
+
+      const grupo = grupos.get(chaveEntidade);
+
+      // ----------------------------------------------
+      // GUARDAR DOCUMENTO
+      // Nova ordem das colunas
+      // ----------------------------------------------
+
+      grupo.documentos.push([
+
+          celulas[0],                // Expediente
+          celulas[3],                // Auto
+          celulas[2],                // Data
+          celulas[1],                // Documento
+          formatarEuro(valor / 100), // Valor
+          formatarEuro(iva / 100)    // IVA
+
+      ]);
+
+      // ----------------------------------------------
+      // ACUMULAR SUBTOTAIS E TOTAL GERAL
+      // ----------------------------------------------
+
+      if (tipo !== 'REF' && tipo !== 'IVA') {
+
+          grupo.totalValor += valor;
+          grupo.totalIVA += iva;
+
+          totalGeralValor += valor;
+          totalGeralIVA += iva;
+
+      }
+
+  });
+
+  // ==================================================
+  // ORDENAR ENTIDADES ALFABETICAMENTE
+  // ==================================================
+
+  const gruposOrdenados = Array.from(
+      grupos.values()
+  ).sort((a, b) =>
+
+      a.entidade.localeCompare(
+          b.entidade,
+          'pt-PT',
+          { sensitivity: 'base' }
+      )
+
+  );
+
+  // ==================================================
+  // ESTILOS DOS GRUPOS E TOTAIS
+  // ==================================================
+
+  const estiloGrupo = {
+      fillColor: [220, 229, 237],
+      textColor: azul,
+      fontStyle: 'bold',
+      fontSize: 9,
+      halign: 'left',
+      cellPadding: 2.5
+  };
+
+  const estiloSubtotal = {
+      fillColor: cinzento,
+      textColor: azul,
+      fontStyle: 'bold',
+      halign: 'right',
+      cellPadding: 2.5
+  };
+
+  const estiloTotal = {
+      fillColor: azul,
+      textColor: branco,
+      fontStyle: 'bold',
+      halign: 'right',
+      cellPadding: 3
+  };
+
+  // ==================================================
+  // CONSTRUIR CORPO DO RELATÓRIO
+  // ==================================================
+
+  gruposOrdenados.forEach(grupo => {
+
+      // ----------------------------------------------
+      // CABEÇALHO DA ENTIDADE
+      // ----------------------------------------------
+
+      const quantidade = grupo.documentos.length;
+
+      corpo.push([{
+
+          content:
+              grupo.entidade.toLocaleUpperCase('pt-PT') +
+              '  (' + quantidade +
+              (quantidade === 1
+                  ? ' documento)'
+                  : ' documentos)'),
+
+          colSpan: 6,
+          styles: estiloGrupo
+
+      }]);
+
+      // ----------------------------------------------
+      // DOCUMENTOS DA ENTIDADE
+      // ----------------------------------------------
+
+      grupo.documentos.forEach(documento => {
+
+          corpo.push(documento);
+
+      });
+
+      // ----------------------------------------------
+      // SUBTOTAL DA ENTIDADE
+      // ----------------------------------------------
+
+      corpo.push([
+
+          {
+              content: 'SUBTOTAL',
+              colSpan: 4,
+              styles: estiloSubtotal
+          },
+
+          {
+              content: formatarEuro(
+                  grupo.totalValor / 100
+              ),
+              styles: estiloSubtotal
+          },
+
+          {
+              content: formatarEuro(
+                  grupo.totalIVA / 100
+              ),
+              styles: estiloSubtotal
+          }
+
+      ]);
+
+  });
+
+  // ==================================================
+  // TOTAL GERAL DO PROCESSO
+  // ==================================================
+
+  corpo.push([
+
+      {
+          content: 'TOTAL GERAL',
+          colSpan: 4,
+          styles: estiloTotal
+      },
+
+      {
+          content: formatarEuro(
+              totalGeralValor / 100
+          ),
+          styles: estiloTotal
+      },
+
+      {
+          content: formatarEuro(
+              totalGeralIVA / 100
+          ),
+          styles: estiloTotal
+      }
+
+  ]);
+
+  // ==================================================
+  // CABEÇALHO DO RELATÓRIO
+  // ==================================================
+
+  function desenharCabecalho() {
+
+      // ----------------------------------------------
+      // BARRA AZUL
+      // ----------------------------------------------
+
+      doc.setFillColor(...azul);
+
+      doc.rect(
+          margem,
+          10,
+          larguraUtil,
+          alturaCabecalho,
+          'F'
+      );
+
+      // ----------------------------------------------
+      // TÍTULO PRINCIPAL
+      // ----------------------------------------------
+
+      doc.setTextColor(...branco);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+
+      doc.text(
+          'RELATÓRIO DE FATURAÇÃO DO PROCESSO',
+          margem + 4,
+          17
+      );
+
+      // ----------------------------------------------
+      // DESIGNAÇÃO DO PROCESSO
+      // ----------------------------------------------
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+
+      doc.text(
+          linhasNomeProcesso,
+          margem + 4,
+          24,
+          {
+              lineHeightFactor: 1.28
+          }
+      );
+
+      // ----------------------------------------------
+      // IDENTIFICAÇÃO COMPLEMENTAR
+      // ----------------------------------------------
+
+      doc.setTextColor(50, 50, 50);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+
+      if (codigoProcesso) {
+
+          doc.text(
+              'Processo: ' + codigoProcesso,
+              margem,
+              posicaoInformacao
+          );
+
+      }
+
+      doc.text(
+          'Valores em EUR',
+          larguraPagina - margem,
+          posicaoInformacao,
+          { align: 'right' }
+      );
+
+  }
+
+  // ==================================================
+  // GERAR TABELA PDF
+  // ==================================================
+
+  doc.autoTable({
+
+      head: cabecalho,
+      body: corpo,
+
+      startY: inicioTabela,
+
+      margin: {
+          top: inicioTabela,
+          left: margem,
+          right: margem,
+          bottom: 20
+      },
+
+      theme: 'grid',
+
+      showHead: 'everyPage',
+
+      rowPageBreak: 'avoid',
+
+      tableWidth: larguraUtil,
+
+      // ----------------------------------------------
+      // ESTILO GERAL
+      // ----------------------------------------------
+
+      styles: {
+          font: 'helvetica',
+          fontSize: 8,
+          cellPadding: 1.5,
+          textColor: [45, 45, 45],
+          lineColor: [215, 220, 225],
+          lineWidth: 0.1,
+          valign: 'middle',
+          overflow: 'linebreak'
+      },
+
+      // ----------------------------------------------
+      // CABEÇALHO DAS COLUNAS
+      // ----------------------------------------------
+
+      headStyles: {
+          fillColor: [225, 232, 239],
+          textColor: azul,
+          fontStyle: 'bold',
+          fontSize: 9,
+          halign: 'center',
+          cellPadding: 2.5
+      },
+
+      alternateRowStyles: {
+          fillColor: [248, 249, 250]
+      },
+
+      // ----------------------------------------------
+      // LARGURAS E ALINHAMENTOS
+      // Total: 190 mm (A4 vertical)
+      // ----------------------------------------------
+
+      columnStyles: {
+
+          // Expediente
+          0: {
+              cellWidth: 34,
+              halign: 'left'
+          },
+
+          // Auto
+          1: {
+              cellWidth: 14,
+              halign: 'center'
+          },
+
+          // Data
+          2: {
+              cellWidth: 25,
+              halign: 'center'
+          },
+
+          // Documento
+          3: {
+              cellWidth: 47,
+              halign: 'left'
+          },
+
+          // Valor
+          4: {
+              cellWidth: 37,
+              halign: 'right'
+          },
+
+          // IVA
+          5: {
+              cellWidth: 33,
+              halign: 'right'
+          }
+
+      },
+
+      // ----------------------------------------------
+      // DESTACAR VALORES NEGATIVOS
+      // ----------------------------------------------
+
+      didParseCell: function (data) {
+
+          if (
+              data.section === 'body' &&
+              data.column.index >= 4
+          ) {
+
+              const texto = data.cell.text
+                  .join('')
+                  .trim();
+
+              if (
+                  texto.startsWith('-') ||
+                  texto.startsWith('−')
+              ) {
+
+                  const fundo = data.cell.styles.fillColor;
+
+                  const fundoAzul =
+                      Array.isArray(fundo) &&
+                      fundo.join(',') === azul.join(',');
+
+                  data.cell.styles.textColor = fundoAzul
+                      ? [255, 200, 200]
+                      : [190, 30, 30];
+
+              }
+
+          }
+
+      },
+
+      // ----------------------------------------------
+      // CABEÇALHO EM TODAS AS PÁGINAS
+      // ----------------------------------------------
+
+      didDrawPage: function () {
+
+          desenharCabecalho();
+
+      }
+
+  });
+
+  // ==================================================
+  // INFORMAÇÃO COMPLEMENTAR
+  // ==================================================
+
+  let posicaoY = doc.lastAutoTable.finalY + 7;
+
+  if (posicaoY + 10 > alturaPagina - 20) {
+
+      doc.addPage();
+
+      desenharCabecalho();
+
+      posicaoY = inicioTabela;
+
+  }
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(80, 80, 80);
+
+  doc.text(
+      'Total de documentos: ' + linhas.length +
+      '  |  Total de entidades: ' + grupos.size,
+      margem,
+      posicaoY
+  );
+
+  doc.setFontSize(8);
+
+  doc.text(
+      'Nota: Os subtotais e o total geral excluem ' +
+      'os documentos REF e IVA.',
+      margem,
+      posicaoY + 5
+  );
+
+  // ==================================================
+  // RODAPÉ E NUMERAÇÃO DAS PÁGINAS
+  // ==================================================
+
+  const totalPaginas = doc.internal.getNumberOfPages();
+
+  for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+
+      doc.setPage(pagina);
+
+      // ----------------------------------------------
+      // LINHA DIVISÓRIA
+      // ----------------------------------------------
+
+      doc.setDrawColor(190, 195, 200);
+      doc.setLineWidth(0.2);
+
+      doc.line(
+          margem,
+          alturaPagina - 14,
+          larguraPagina - margem,
+          alturaPagina - 14
+      );
+
+      // ----------------------------------------------
+      // DATA DE EMISSÃO
+      // ----------------------------------------------
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 100, 100);
+
+      doc.text(
+          'Taviraverde, E.M. | Emitido em: ' + dataEmissao,
+          margem,
+          alturaPagina - 9
+      );
+
+      // ----------------------------------------------
+      // NUMERAÇÃO DE PÁGINAS
+      // ----------------------------------------------
+
+      doc.text(
+          'Página ' + pagina + ' de ' + totalPaginas,
+          larguraPagina - margem,
+          alturaPagina - 9,
+          { align: 'right' }
+      );
+
+  }
+
+  // ==================================================
+  // PROPRIEDADES DO DOCUMENTO PDF
+  // ==================================================
+
+  doc.setProperties({
+
+      title: 'Relatório de Faturação - ' + nomeProcesso,
+      subject: nomeProcesso,
+      author: 'Taviraverde, E.M.',
+      creator: 'Sistema de Gestão de Processos'
+
+  });
+
+  // ==================================================
+  // ABRIR PDF NUM NOVO SEPARADOR
+  // ==================================================
+
+  window.open(
+      doc.output('bloburl'),
+      '_blank'
+  );
+
+}
