@@ -335,7 +335,7 @@ $(document).ready(function () {
         </div>
 
         <div class="col-2">
-          <divclass="d-flex justify-content-end px-3 py-2" style="padding: 6px 16px; min-height: 50px;">
+          <div class="d-flex justify-content-end px-3 py-2" style="padding: 6px 16px; min-height: 50px;">
             
             <a href="orcamentoDashboard.html" 
               class="btn btn-info mr-1" style="padding: 6px 14px;" title="Detalhes">

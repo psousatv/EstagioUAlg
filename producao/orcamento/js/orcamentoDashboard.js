@@ -62,22 +62,18 @@ var anoCorrente = new Date().getFullYear();
 
     }
 
-    function calcularFaturadoAno(dados, ano, rubrica) {
+   function calcularFaturadoAno(dados, ano) {
 
-        return dados
-            .flatMap(item => item.processos || [])
-            .filter(processo =>
-                Number(processo.orc_rubrica) === Number(rubrica)
-            )
-            .flatMap(processo => processo.faturas || [])
-            .filter(fatura =>
-                Number(fatura.fact_data?.substring(0, 4)) === Number(ano)
-                && !['REF', 'IVA'].includes(fatura.fact_tipo)
-            )
-            .reduce((total, fatura) =>
-                total + (Number(fatura.fact_valor) || 0), 0
-            );
-    }
+    return (dados.processos || [])
+        .flatMap(processo => processo.faturas || [])
+        .filter(fatura =>
+            Number(String(fatura.fact_data || '').substring(0, 4)) === Number(ano)
+            && !['REF'].includes(fatura.fact_tipo)
+        )
+        .reduce((total, fatura) =>
+            total + numero(fatura.fact_valor), 0
+        );
+}
 
 // ==========================================================
 // CARTÕES
@@ -110,47 +106,69 @@ function cartoes(endereco) {
 
             let classeCartao;
             let iconeCartao;
-
+        
+            // ======================================================
+            // VALORES FINANCEIROS
+            // ======================================================
+        
+            const previsto = numero(dados.previsto);
+            const adjudicado = numero(dados.adjudicado);
+        
+            const faturacao_contratual = numero(dados.faturado);
+        
+            const faturacao_anual = calcularFaturadoAno(
+                dados,
+                anoCorrente
+            );
+        
+            // ======================================================
+            // EXECUÇÃO CONTRATUAL
+            // ======================================================
+        
             let realizado_contratual =
-                dados.adjudicado === 0 && dados.faturado === 0 ? 0 :
-                dados.adjudicado > 0 && dados.faturado === 0 ? 0 :
-                dados.faturado / dados.adjudicado;
-
+                adjudicado > 0
+                    ? faturacao_contratual / adjudicado
+                    : 0;
+        
+            // ======================================================
+            // EXECUÇÃO ORÇAMENTAL
+            // ======================================================
+        
             let realizado_orcamento =
-                dados.previsto === 0 && dados.adjudicado === 0 ? 0 :
-                dados.previsto > 0 && dados.adjudicado === 0 ? 0 :
-                dados.adjudicado / dados.previsto;
-
-            
+                previsto > 0
+                    ? faturacao_anual / previsto
+                    : 0;
+        
+            // ======================================================
+            // CORES DOS CARTÕES - EXECUÇÃO ORÇAMENTAL
+            // ======================================================
+        
             if (realizado_orcamento >= 1) {
-                // Previsto atingido ou ultrapassado
+        
                 classeCartao = 'bg-danger text-white';
                 iconeCartao = 'fa fa-thumbs-down';
-
+        
             } else if (realizado_orcamento >= 0.85) {
-                // Risco elevado
+        
                 classeCartao = 'bg-danger text-white';
                 iconeCartao = 'fa fa-exclamation-triangle';
-
+        
             } else if (realizado_orcamento >= 0.60) {
-                // Atenção
+        
                 classeCartao = 'bg-warning text-dark';
                 iconeCartao = 'fa fa-cog';
-
+        
             } else if (realizado_orcamento >= 0.40) {
-                // Situação confortável
-                classeCartao = 'bg-orcamento-azul text-white';
+        
+                classeCartao = 'bg-primary text-white';
                 iconeCartao = 'fa fa-cog fa-spin';
-                
-
+        
             } else {
-                // Execução baixa face ao previsto
+        
                 classeCartao = 'bg-success text-white';
                 iconeCartao = 'fa fa-smile';
+        
             }
-
-            let faturacao_contratual = dados.faturado;
-            let faturacao_anual = calcularFaturadoAno(data, anoCorrente, dados.rubrica);;
 
             
             let cartao = `

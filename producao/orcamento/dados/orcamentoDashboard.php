@@ -270,15 +270,9 @@ try {
 
           AND p.proces_report_valores = 1
 
-          AND f.fact_tipo IN (
-              'FTN',
-              'FTC',
-              'NC',
-              'REF',
-              'IND'
-          )
+          AND f.fact_tipo IN ('FTN', 'FTC', 'NC', 'REF', 'IND', 'IVA')
 
-          AND YEAR(f.fact_data) = :anoFatura
+          
 
         ORDER BY
             o.orc_rubrica,
@@ -291,7 +285,7 @@ try {
 
     $stmtFaturas->execute([
         ':anoCorrente' => $anoCorrente,
-        ':anoFatura'   => $anoCorrente
+        //':anoFatura'   => $anoCorrente
     ]);
 
     $faturas = $stmtFaturas->fetchAll(PDO::FETCH_ASSOC);
