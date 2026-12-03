@@ -236,8 +236,8 @@ foreach ($data as $row) {
         $valores
     );
 
-    // Total geral e faturado (excluindo REF e IVA)
-    if ($tipo !== 'REF' && $tipo !== 'IVA') {
+    // Total geral e faturado (excluindo REF)
+    if ($tipo !== 'REF') {
 
         acumularTotais(
             $totaisGerais,

@@ -155,21 +155,22 @@ function cartoes(endereco) {
             
             let cartao = `
                 <div class="col-12 col-sm-6 col-lg-3 mb-3">
-                    <div class="card candidatura-card h-100 ${classeCartao}"
+                    <div class="card cartao-card h-100 ${classeCartao}"
                         onclick="orcamentoNested('${dados.cod}')">
 
-                        <div class="candidatura-header">
-                            <div class="candidatura-titulo">
+                        <div class="cartao-header">
+                            <div class="cartao-titulo">
                                 <span>${dados.item}</span>
                             </div>
-                            <div class="candidatura-estado">
+                            <!--div class="cartao-estado">
                                 <i class="${iconeCartao}"></i>
-                            </div>
+                            </div-->
                         </div>
 
-                        <div class="candidatura-titulo">Execução Contratual</div>
-                        
-                        <div class="candidatura-metricas">
+                        <div class="cartao-separador"></div>
+                        <div class="cartao-titulo">Execução Contratual</div>
+                                                                        
+                        <div class="cartao-metricas">
                             <div class="metrica">
                                 <div class="metrica-label">Adjudicado</div>
                                 <div class="metrica-valor">
@@ -194,9 +195,10 @@ function cartoes(endereco) {
                             </div>
                         </div>
 
-                        <div class="candidatura-separador"></div>
-                        <div class="candidatura-titulo">Execução Orçamental -  - *rever faturação anual</div>
-                        <div class="candidatura-metricas">
+                        <div class="cartao-separador"></div>
+                        <div class="cartao-titulo">Execução Orçamental -  - *rever faturação anual</div>
+                        
+                        <div class="cartao-metricas">
                             <div class="metrica">
                                 <div class="metrica-label">Previsto</div>
                                 <div class="metrica-valor">

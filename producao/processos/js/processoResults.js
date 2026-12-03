@@ -634,7 +634,7 @@ function imprimeRelatorio() {
       // ACUMULAR SUBTOTAIS E TOTAL GERAL
       // ----------------------------------------------
 
-      if (tipo !== 'REF' && tipo !== 'IVA') {
+      if (tipo !== 'REF') {
 
           grupo.totalValor += valor;
           grupo.totalIVA += iva;
@@ -1044,7 +1044,7 @@ function imprimeRelatorio() {
 
   doc.text(
       'Nota: Os subtotais e o total geral excluem ' +
-      'os documentos REF e IVA.',
+      'os documentos REF.',
       margem,
       posicaoY + 5
   );

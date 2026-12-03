@@ -245,85 +245,79 @@ $(document).ready(function () {
 
                 let cartao = `
                 <div class="col-12 col-sm-6 col-lg-3 mb-3">
-                    <div class="card kpi-card kpi-clicavel h-100 ${classeCartao}"
+                    <div class="card cartao-card h-100 ${classeCartao}"
                         onclick="candidaturaRedirected('${dados.candidatura}')">
 
                         <!-- Cabeçalho -->
-                        <div class="kpi-header">
-                           
-
-                            <div class="kpi-titulo">
-                                <div>${dados.departamento}: ${dados.candidatura}</div>
+                        <div class="cartao-header">                       
+                            <div class="cartao-titulo">
+                                <span>${dados.departamento}: ${dados.candidatura}</span>
                             </div>
 
-                            <!--
-                            <div class="candidatura-estado">
+                            <!--div class="candidatura-estado">
                                 <i class="fas ${iconeCartao}"></i>
-                            </div>
-                            -->
+                            </div-->
 
                         </div>
 
                         <!-- Valores financeiros -->
                         
-                        <div class="kpi-metrica-label">Execução Contratual</div>
-                        <div class="kpi-separador"></div>
+                        <div class="cartao-separador"></div>
+                        <div class="cartao-titulo">Execução Contratual</div>
+                                               
                         
-                        <div class="kpi-seccao">
-                            <div class="kpi-metricas">
-                                <div class="kpi-metrica">
-                                    <div class="kpi-metrica-label">Faturado</div>
-                                    <div class="kpi-metrica-valor">
-                                        ${Formatters.currency.format(dados.faturado)}
-                                    </div>
+                        <div class="cartao-metricas">
+                            <div class="metrica">
+                                <div class="metrica-label">Adjudicado</div>
+                                <div class="metrica-valor">
+                                    ${Formatters.currency.format(dados.adjudicado)}
                                 </div>
+                            </div>
 
-                                <div class="kpi-metrica">
-                                    <div class="kpi-metrica-label">Recebido</div>
-                                    <div class="kpi-metrica-valor">
-                                        ${Formatters.currency.format(dados.recebido)}
-                                    </div>
+                            <div class="metrica">
+                                <div class="metrica-label">Faturado</div>
+                                <div class="metrica-valor">
+                                    ${Formatters.currency.format(dados.faturado)}
                                 </div>
+                            </div>
 
-                                <div class="kpi-metrica">
-                                    <div class="kpi-metrica-label">Faturado / Recebido</div>
-                                    <div class="kpi-metrica-valor">
-                                        ${Formatters.percent.format(dados.faturado_recebido_percent)}
-                                    </div>
+                            <div class="metrica">
+                                <div class="metrica-label">Faturado / Recebido</div>
+                                <div class="metrica-valor">
+                                    ${Formatters.percent.format(dados.ajudicado_faturado_percent)}
                                 </div>
                             </div>
                         </div>
-
+                        
                         <!-- Valores elegíveis -->
-                        <div class="kpi-metrica-label">Execução Candidatura</div>
-                        <div class="kpi-separador"></div>
-                        <div class="kpi-seccao">
+                        <div class="cartao-separador"></div>
+                        <div class="cartao-titulo">Execução Candidatura</div>
+                        
 
-                        <div class="kpi-metricas">
-                            <div class="kpi-metrica">
-                                <div class="kpi-metrica-label">Investimento (× IVA)</div>
-                                <div class="kpi-metrica-valor">
-                                    ${Formatters.currency.format(dados.elegivel * dados.iva)}
+                        <div class="cartao-metricas">
+                            <div class="metrica">
+                                <div class="metrica-label">Fundo (× IVA)</div>
+                                <div class="metrica-valor">
+                                    ${Formatters.currency.format(dados.fundo)}
                                 </div>
                             </div>
 
-                            <div class="kpi-metrica">
-                                <div class="kpi-metrica-label">Apoio (× IVA)</div>
-                                <div class="kpi-metrica-valor">
-                                    ${Formatters.currency.format((dados.elegivel * dados.iva) * dados.taxa)}
+                            <div class="metrica">
+                                <div class="metrica-label">Recebido (× IVA)</div>
+                                <div class="metrica-valor">
+                                    ${Formatters.currency.format(dados.recebido)}
                                 </div>
                             </div>
 
-                            <div class="kpi-metrica">
-                                <div class="kpi-metrica-label">Apoio / Recebido</div>
-                                <div class="kpi-metrica-valor">
-                                    ${Formatters.percent.format(dados.elegivel_recebido_percent)}
+                            <div class="metrica">
+                                <div class="metrica-label">Elegível / Recebido</div>
+                                <div class="metrica-valor">
+                                    ${Formatters.percent.format(dados.fundo_recebido_percent)}
                                 </div>
                             </div>
                         </div>
+                    
                     </div>
-
-                </div>
                 </div>
                 `;
 

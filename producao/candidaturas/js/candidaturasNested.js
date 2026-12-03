@@ -426,7 +426,7 @@ $(document).ready(function () {
     // Tipos de faturas válidos - VER APLICAÇÃO DE IVA
     // ----------------------------------------------------------
 
-    const tiposFaturasValidos = ['FTN', 'FTC', 'NC', 'IND'];
+    const tiposFaturasValidos = ['FTN', 'FTC', 'NC', 'IND', 'IVA'];
 
     // ----------------------------------------------------------
     // Coluna 3 - Faturado
