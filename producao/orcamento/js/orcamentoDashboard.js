@@ -71,7 +71,7 @@ var anoCorrente = new Date().getFullYear();
             && !['REF'].includes(fatura.fact_tipo)
         )
         .reduce((total, fatura) =>
-            total + numero(fatura.fact_valor), 0
+            total + (fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor)), 0
         );
 }
 
@@ -93,15 +93,20 @@ function cartoes(endereco) {
         var containerGastos =
             document.getElementById('cartoesGastos');
 
-        var containerProtocolos =
-            document.getElementById('cartoesProtocolos');
+        var containerProtocolosContratos =
+            document.getElementById('cartoesProtocolosContratos');
 
         containerInvestimentos.innerHTML = "";
         containerGastos.innerHTML = "";
-        containerProtocolos.innerHTML = "";
+        containerProtocolosContratos.innerHTML = "";
 
-        console.log(data);
+        if (!Array.isArray(data)) {
+            console.error('Resposta inválida do orçamento:', data);
+            return;
+        }
 
+        // O PHP devolve um registo por orc_tipo + orc_rubrica.
+        // Não agrupar novamente apenas pelo código da rubrica.
         data.forEach(dados => {
 
             let classeCartao;
@@ -111,10 +116,10 @@ function cartoes(endereco) {
             // VALORES FINANCEIROS
             // ======================================================
         
-            const previsto = numero(dados.previsto);
+            const previsto = numero(dados.previsto_ajustado ?? dados.previsto);
             const adjudicado = numero(dados.adjudicado);
         
-            const faturacao_contratual = numero(dados.faturado);
+            const faturacao_contratual = numero(dados.faturado_acumulado);
         
             const faturacao_anual = calcularFaturadoAno(
                 dados,
@@ -174,7 +179,7 @@ function cartoes(endereco) {
             let cartao = `
                 <div class="col-12 col-sm-6 col-lg-3 mb-3">
                     <div class="card cartao-card h-100 ${classeCartao}"
-                        onclick="orcamentoNested('${dados.cod}')">
+                        onclick="orcamentoNested('${encodeURIComponent(String(dados.cod)).replace(/'/g, '%27')}', '${encodeURIComponent(String(dados.grupo)).replace(/'/g, '%27')}', true)">
 
                         <div class="cartao-header">
                             <div class="cartao-titulo">
@@ -186,17 +191,17 @@ function cartoes(endereco) {
                         </div>
 
                         <div class="cartao-separador"></div>
-                        <div class="cartao-titulo">Execução Contratual</div>
+                        <div class="cartao-titulo">Execução Contratual (acumulada)</div>
                                                                         
                         <div class="cartao-metricas">
                             <div class="metrica">
-                                <div class="metrica-label">Adjudicado</div>
+                                <div class="metrica-label">Adjudicado global</div>
                                 <div class="metrica-valor">
                                     ${moeda(dados.adjudicado)}
                                 </div>
                             </div>
                             <div class="metrica">
-                                <div class="metrica-label">Faturado</div>
+                                <div class="metrica-label">Faturado acumulado</div>
                                 <div class="metrica-valor">
                                     ${moeda(faturacao_contratual)}
                                 </div>
@@ -214,13 +219,13 @@ function cartoes(endereco) {
                         </div>
 
                         <div class="cartao-separador"></div>
-                        <div class="cartao-titulo">Execução Orçamental -  - *rever faturação anual</div>
+                        <div class="cartao-titulo">Execução Orçamental</div>
                         
                         <div class="cartao-metricas">
                             <div class="metrica">
-                                <div class="metrica-label">Previsto</div>
+                                <div class="metrica-label">Previsto ajustado</div>
                                 <div class="metrica-valor">
-                                    ${moeda(dados.previsto)}
+                                    ${moeda(previsto)}<div class="small">Original: ${moeda(dados.previsto_original)}<br>Transitado: ${moeda(dados.faturado_transitado)}</div>
                                 </div>
                             </div>
                             <div class="metrica">
@@ -246,15 +251,18 @@ function cartoes(endereco) {
                 </div>
             `;
 
-            if (dados.tipo === 'Investimento') {
-                containerInvestimentos.innerHTML += cartao;
-            } else if (
-                dados.tipo === 'Gastos' &&
-                dados.item === 'SubContratos'
-            ) {
-                containerProtocolos.innerHTML += cartao;
-            } else {
-                containerGastos.innerHTML += cartao;
+            switch (identificarGrupoOrcamento(dados.grupo)) {
+                case 'INV':
+                    containerInvestimentos.innerHTML += cartao;
+                    break;
+                case 'FSE':
+                    containerGastos.innerHTML += cartao;
+                    break;
+                case 'CTR':
+                    containerProtocolosContratos.innerHTML += cartao;
+                    break;
+                default:
+                    console.warn('Grupo orçamental não reconhecido:', dados.grupo, dados);
             }
         });
 
@@ -308,6 +316,23 @@ function cartoes(endereco) {
 // PREPARAR DADOS PARA A DATATABLE
 // ==========================================================
 
+function identificarGrupoOrcamento(grupo) {
+    const valor = String(grupo ?? '').trim().toUpperCase();
+    if (valor.includes('INV')) return 'INV';
+    if (valor.includes('FSE')) return 'FSE';
+    if (valor.includes('CTR') || valor.includes('PRT')) return 'CTR';
+    return 'OUTRO';
+}
+
+function nomeGrupoOrcamento(grupo) {
+    switch (identificarGrupoOrcamento(grupo)) {
+        case 'INV': return 'Investimentos';
+        case 'FSE': return 'Gastos';
+        case 'CTR': return 'Protocolos e Contratos';
+        default: return 'Grupo não identificado';
+    }
+}
+
 function prepararExecucaoOrcamento(rubricas) {
 
     if (!Array.isArray(rubricas)) {
@@ -355,7 +380,7 @@ function prepararExecucaoOrcamento(rubricas) {
             // ----------------------------------------------
 
             faturas.forEach(fatura => {
-
+                if (fatura.fact_tipo === 'REF') return;
 
                 const valor =
                     numero(
@@ -417,13 +442,13 @@ function prepararExecucaoOrcamento(rubricas) {
         // TOTAIS DA RUBRICA
         // --------------------------------------------------
 
-        const previsto = numero(rubrica.previsto);
+        const previsto = numero(rubrica.previsto_ajustado ?? rubrica.previsto);
         const adjudicado = numero(rubrica.adjudicado);
         const faturado = numero(rubrica.faturado);
 
         // Saldo pedido:
         //
-        // Valor Adjudicado - Valor Previsto
+        // Adjudicado global - Previsto ajustado
         const saldo = previsto - faturado;
 
         // --------------------------------------------------
@@ -431,7 +456,8 @@ function prepararExecucaoOrcamento(rubricas) {
         // --------------------------------------------------
         const nomeRubrica =
             [rubrica.cod || rubrica.rub_cod || '',
-             rubrica.item || rubrica.rubrica || rubrica.designacao || '']
+             rubrica.item || rubrica.rubrica || rubrica.designacao || '',
+             '(' + nomeGrupoOrcamento(rubrica.grupo) + ')']
             .filter(Boolean)
             .join(' — ');
 
@@ -442,6 +468,7 @@ function prepararExecucaoOrcamento(rubricas) {
         return {
 
             // Código da rubrica usado para ordenação
+            grupo: identificarGrupoOrcamento(rubrica.grupo),
             rubCod: numero(rubrica.cod || rubrica.rub_cod),
             rubrica: nomeRubrica,
             previsto: previsto,
@@ -468,6 +495,22 @@ function prepararExecucaoOrcamento(rubricas) {
 }
 
 
+
+// Subtotais comuns à tabela e ao PDF (apenas rubricas reais).
+const camposSubtotalExecucao = ['jan','fev','mar','abr','mai','jun',
+    'jul','ago','set','out','nov','dez','faturado','saldo','previsto','adjudicado'];
+
+function agruparExecucaoOrcamento(dados) {
+    return ['INV', 'FSE', 'CTR', 'OUTRO'].map(grupo => {
+        const linhas = dados.filter(item => identificarGrupoOrcamento(item.grupo) === grupo)
+            .sort((a, b) => a.rubCod - b.rubCod);
+        const subtotal = {rubrica: 'Subtotal — ' + nomeGrupoOrcamento(grupo), grupo};
+        camposSubtotalExecucao.forEach(campo => {
+            subtotal[campo] = linhas.reduce((soma, item) => soma + numero(item[campo]), 0);
+        });
+        return {grupo, linhas, subtotal};
+    }).filter(item => item.linhas.length > 0);
+}
 
 // ==========================================================
 // CRIAR DATATABLE
@@ -553,9 +596,9 @@ function renderTabelaExecucaoOrcamento(rubricas) {
                             <th rowspan="2" class="align-middle text-right">Valor Faturado</th>
                             <th rowspan="2" class="align-middle text-right">Saldo</th>
                             
-                            <th rowspan="2" class="align-middle text-right">Valor Previsto</th>
+                            <th rowspan="2" class="align-middle text-right">Previsto ajustado</th>
 
-                            <th rowspan="2" class="align-middle text-right">Valor Adjudicado</th>
+                            <th rowspan="2" class="align-middle text-right">Adjudicado global</th>
                         </tr>
 
                         <!-- ============================== -->
@@ -677,7 +720,7 @@ function renderTabelaExecucaoOrcamento(rubricas) {
     $('#execucaoOrcamentoDataTable')
         .DataTable({
 
-            data: dadosTabela,
+            data: agruparExecucaoOrcamento(dadosTabela).flatMap(grupo => grupo.linhas),
 
 
             // ==============================================
@@ -758,7 +801,7 @@ function renderTabelaExecucaoOrcamento(rubricas) {
                 for (let coluna = 1; coluna <= 16; coluna++) {
 
                     const total = api
-                        .column(coluna)
+                        .column(coluna, {search: 'applied'})
                         .data()
                         .reduce(
                             (soma, valor) =>
@@ -776,37 +819,28 @@ function renderTabelaExecucaoOrcamento(rubricas) {
             // ORDENAÇÃO
             // ==============================================
 
-            order: [
-                [
-                    0,
-                    'asc'
-                ]
-            ],
-
-
-            // ==============================================
-            // PAGINAÇÃO
-            // ==============================================
-
-            pageLength: 25,
-
-            lengthMenu: [
-
-                [
-                    10,
-                    25,
-                    50,
-                    -1
-                ],
-
-                [
-                    10,
-                    25,
-                    50,
-                    'Todos'
-                ]
-            ],
-
+            // Manter as rubricas contíguas por grupo.
+            ordering: false,
+            paging: false,
+            drawCallback: function () {
+                const api = this.api();
+                const corpo = $(api.table().body());
+                corpo.find('tr.subtotal-execucao').remove();
+                const linhas = api.rows({search: 'applied', order: 'applied'});
+                const dados = linhas.data().toArray();
+                const nos = linhas.nodes().toArray();
+                agruparExecucaoOrcamento(dados).forEach(({grupo, subtotal}) => {
+                    const indice = dados.map(item => identificarGrupoOrcamento(item.grupo)).lastIndexOf(grupo);
+                    if (indice < 0) return;
+                    const tr = $('<tr>').addClass('subtotal-execucao font-weight-bold');
+                    const estilo = {backgroundColor: '#e9ecef', color: '#212529'};
+                    tr.append($('<td>').css(estilo).text(subtotal.rubrica));
+                    camposSubtotalExecucao.forEach(campo => {
+                        tr.append($('<td>').addClass('text-right').css(estilo).text(moeda(subtotal[campo])));
+                    });
+                    $(nos[indice]).after(tr);
+                });
+            },
 
             // ==============================================
             // SCROLL HORIZONTAL
@@ -1001,19 +1035,18 @@ function orcamentoResults(
 
 
 
-function orcamentoNested(
-    itemProcurado
-) {
+function orcamentoNested(itemProcurado, orcTipo, codificado = false) {
+    if (codificado) {
+        itemProcurado = decodeURIComponent(itemProcurado);
+        orcTipo = decodeURIComponent(orcTipo);
+    }
+    const parametros = new URLSearchParams({
+        itemProcurado: itemProcurado,
+        orcTipo: orcTipo,
+        anoCorrente: anoCorrente
+    });
 
-    var URL =
-        "orcamentoNested.html?itemProcurado=" +
-        itemProcurado +
-        "&anoCorrente=" +
-        anoCorrente;
-
-
-    window.location.href =
-        URL;
+    window.location.href = 'orcamentoNested.html?' + parametros.toString();
 }
 
 
@@ -1200,7 +1233,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
         const nome = obterNomeRubrica(rubrica);
 
-        const titulo = [codigo, nome]
+        const titulo = [codigo, nome, nomeGrupoOrcamento(rubrica.grupo)]
             .filter(Boolean)
             .join(' — ');
 
@@ -1235,7 +1268,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
         // --------------------------------------------------
 
         let previstoRubrica = numero(
-            rubrica.previsto ||
+            rubrica.previsto_ajustado ?? rubrica.previsto ??
             rubrica.valor_previsto
         );
 
@@ -1260,16 +1293,14 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
             faturadoRubrica += faturas.reduce(
                 (total, fatura) =>
-                    total + numero(fatura.fact_valor),
+                    total + (fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor)),
                 0
             );
 
             numeroFaturasRubrica += faturas.length;
         });
 
-        if (previstoRubrica === 0 && limiteRubrica > 0) {
-            previstoRubrica = limiteRubrica;
-        }
+        // A dotação anual zero não é substituída pelo limite contratual.
 
 
         doc.autoTable({
@@ -1279,7 +1310,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
             body: [
                 [
                     {
-                        content: 'Previsto',
+                        content: 'Previsto ajustado',
                         styles: {
                             fontStyle: 'bold',
                             fillColor: [240, 240, 240]
@@ -1290,7 +1321,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                         styles: { halign: 'right' }
                     },
                     {
-                        content: 'Adjudicado',
+                        content: 'Adjudicado global',
                         styles: {
                             fontStyle: 'bold',
                             fillColor: [240, 240, 240]
@@ -1379,7 +1410,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
             'Processo sem designação'
         );
 
-        const titulo = `${padm} — ${designacao}`;
+        const titulo = `${padm} — ${designacao}${processo.plurianual ? ` (Origem: ${processo.ano_origem})` : ''}`;
 
         const linhasTitulo = doc.splitTextToSize(
             titulo,
@@ -1456,7 +1487,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                     {content: moeda(limite), styles: { halign: 'right' }}
                 ],
                 [
-                    {content: 'Adjudicado', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
+                    {content: 'Adjudicado global', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
                     {content: moeda(adjudicado), styles: { halign: 'right' }},
                     {content: 'Faturado', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
                     {content: moeda(totalFaturadoProcesso), styles: { halign: 'right' }},
@@ -1667,7 +1698,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                         faturacaoPorMes[chave] = 0;
                     }
 
-                    faturacaoPorMes[chave] += numero(fatura.fact_valor);
+                    faturacaoPorMes[chave] += fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor);
                 });
             });
         });
@@ -1808,11 +1839,11 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
         const tipos = Object.entries(totaisPorTipoFatura).sort(([a], [b]) => a.localeCompare(b, 'pt-PT'));
         const linhas = [
-            ['Total previsto', '', moeda(totalPrevistoGeral)],
+            ['Total previsto ajustado', '', moeda(totalPrevistoGeral)],
             ['Total limite dos processos', '', moeda(totalLimiteGeral)],
-            ['Total adjudicado', '', moeda(totalAdjudicadoGeral)],
+            ['Total adjudicado global', '', moeda(totalAdjudicadoGeral)],
             ['Total faturado', '', moeda(totalFaturadoGeral)],
-            ['Saldo', '', moeda(totalLimiteGeral - totalAdjudicadoGeral)],
+            ['Saldo ajustado', '', moeda(totalPrevistoGeral - totalFaturadoGeral)],
             ['Processos', '', String(numeroProcessosGeral)],
             ['Faturas', '', String(numeroFaturasGeral)]
         ];
@@ -1935,7 +1966,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
         processos.forEach(processo => {
 
             const faturas = Array.isArray(processo.faturas) ? processo.faturas : [];
-            const totalFaturadoProcesso = faturas.reduce((total, fatura) => total + numero(fatura.fact_valor), 0);
+            const totalFaturadoProcesso = faturas.reduce((total, fatura) => total + (fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor)), 0);
 
             acumularTipoFatura(faturas);
             adicionarProcesso(processo, totalFaturadoProcesso);
@@ -2146,31 +2177,15 @@ function criarDocumentoTabelaExecucaoPDF(dados, ano) {
     // LINHAS
     // ======================================================
 
-    const linhas =
-        dados.map(item => [
-
-            item.rubrica,
-
-            item.previsto,
-            item.adjudicado,
-            item.saldo,
-            item.faturado,
-
-            item.jan,
-            item.fev,
-            item.mar,
-            item.abr,
-            item.mai,
-            item.jun,
-            item.jul,
-            item.ago,
-            item.set,
-            item.out,
-            item.nov,
-            item.dez
-
-        ]);
-
+    const linhas = [];
+    const indicesSubtotal = new Set();
+    const camposPDF = ['previsto','adjudicado','saldo','faturado',
+        'jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    agruparExecucaoOrcamento(dados).forEach(({linhas: rubricas, subtotal}) => {
+        rubricas.forEach(item => linhas.push([item.rubrica, ...camposPDF.map(campo => item[campo])]));
+        indicesSubtotal.add(linhas.length);
+        linhas.push([subtotal.rubrica, ...camposPDF.map(campo => subtotal[campo])]);
+    });
 
     // ======================================================
     // RODAPÉ
@@ -2205,8 +2220,8 @@ function criarDocumentoTabelaExecucaoPDF(dados, ano) {
 
             'Rubrica',
 
-            'Previsto',
-            'Adjudicado',
+            'Previsto ajustado',
+            'Adjudicado global',
             'Saldo',
             'Faturado',
 
@@ -2357,6 +2372,12 @@ function criarDocumentoTabelaExecucaoPDF(dados, ano) {
         // --------------------------------------------------
 
         didParseCell(data) {
+            if (data.section === 'body' && indicesSubtotal.has(data.row.index)) {
+                data.cell.styles.fillColor = [233, 236, 239];
+                data.cell.styles.textColor = [33, 37, 41];
+                data.cell.styles.fontStyle = 'bold';
+            }
+
 
             if (
                 (

@@ -6,6 +6,14 @@ header('Content-Type: application/json; charset=utf-8');
 
 $itemProcurado = $_GET['itemProcurado'] ?? null;
 $anoCorrente   = $_GET['anoCorrente'] ?? date('Y');
+$orcTipo = strtoupper(trim((string) ($_GET['orcTipo'] ?? '')));
+if ($orcTipo === 'PRT') $orcTipo = 'CTR';
+if (!in_array($orcTipo, ['INV', 'FSE', 'CTR'], true)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Parâmetro orcTipo inválido ou em falta.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+$nomesGrupos = ['INV' => 'Investimentos', 'FSE' => 'Gastos', 'CTR' => 'Protocolos e Contratos'];
 
 if (!$itemProcurado) {
     http_response_code(400);
@@ -18,6 +26,13 @@ if (!$itemProcurado) {
 }
 
 try {
+    $sqlGrupo = "CASE
+        WHEN UPPER(COALESCE(o.orc_tipo, '')) LIKE '%INV%' THEN 'INV'
+        WHEN UPPER(COALESCE(o.orc_tipo, '')) LIKE '%FSE%' THEN 'FSE'
+        WHEN UPPER(COALESCE(o.orc_tipo, '')) LIKE '%CTR%'
+          OR UPPER(COALESCE(o.orc_tipo, '')) LIKE '%PRT%' THEN 'CTR'
+        ELSE 'OUTRO'
+    END";
 
     // ==========================================================
     // 1. RUBRICA
@@ -25,9 +40,8 @@ try {
     $sqlRubrica = "
         SELECT
             rub_cod AS rubrica,
-            rub_tipo AS tipo,
-            rub_rubrica AS grupo,
-            rub_item AS descritivo
+            rub_tipo AS rubrica_tipo,
+            rub_item AS rubrica_descritivo
         FROM rubricas
         WHERE rub_cod = :itemProcurado
     ";
@@ -56,14 +70,16 @@ try {
     $sqlOrcamentos = "
         SELECT
             orc_check,
-            orc_ano AS ano,
-            orc_tipo AS tipo,
-            orc_regime AS regime,
-            orc_conta_descritiva AS descritivo,
-            orc_valor_previsto AS orcamento
-        FROM orcamento
+            orc_ano AS orcamento_ano,
+            orc_tipo AS orcamento_tipo,
+            ($sqlGrupo) AS orcamento_grupo,
+            orc_regime AS orcamento_regime,
+            orc_conta_descritiva AS orcamento_descritivo,
+            orc_valor_previsto AS orcamento_valor
+        FROM orcamento o
         WHERE orc_rubrica = :itemProcurado
           AND orc_ano = :anoCorrente
+          AND ($sqlGrupo) = :orcTipo
         ORDER BY
             orc_regime,
             orc_tipo
@@ -72,10 +88,14 @@ try {
     $stmtOrcamentos = $myConn->prepare($sqlOrcamentos);
     $stmtOrcamentos->execute([
         ':itemProcurado' => $itemProcurado,
-        ':anoCorrente'   => $anoCorrente
+        ':anoCorrente'   => $anoCorrente,
+        ':orcTipo'      => $orcTipo
     ]);
 
     $orcamentos = $stmtOrcamentos->fetchAll(PDO::FETCH_ASSOC);
+    $rubrica['grupo'] = $orcTipo;
+    $rubrica['rubrica_grupo'] = $nomesGrupos[$orcTipo];
+    $rubrica['ano'] = $anoCorrente;
 
 
     // ==========================================================
@@ -85,28 +105,36 @@ try {
         SELECT
             p.proces_check,
             p.proces_orc_check,
-            p.proces_linha_orc AS linha_orcamento,
-            p.proces_linha_se AS linha_se,
-            p.proces_padm AS padm,
-            proc.proced_regime AS regime,
-            p.proces_nome AS designacao,
-            p.proces_val_max AS val_max,
-            p.proces_report_valores
+            o.orc_ano AS ano_origem, o.orc_tipo AS tipo_origem,
+            o.orc_regime AS regime_origem, o.orc_rubrica AS rubrica_origem,
+            o.orc_conta_descritiva AS descritivo_origem,
+            ($sqlGrupo) AS grupo_origem,
+            p.proces_linha_orc AS processo_LOR,
+            p.proces_linha_se AS processo_LSE,
+            p.proces_padm AS processo_padm,
+            proc.proced_regime AS processo_regime,
+            p.proces_nome AS processo_designacao,
+            p.proces_val_max AS processo_valor_max,
+            p.proces_report_valores AS processo_reporta
         FROM processo p
         LEFT JOIN procedimento proc
             ON proc.proced_cod = p.proces_proced_cod
         INNER JOIN orcamento o
             ON o.orc_check = p.proces_orc_check
         WHERE o.orc_rubrica = :itemProcurado
-          AND o.orc_ano = :anoCorrente
+          AND o.orc_ano <= :anoCorrente
+          AND ($sqlGrupo) = :orcTipo
           AND p.proces_report_valores = 1
+          AND (o.orc_ano = :anoOrigem OR EXISTS (SELECT 1 FROM factura fx WHERE fx.fact_proces_check = p.proces_check AND YEAR(fx.fact_data) = :anoExecucao AND fx.fact_tipo IN ('FTN','FTC','NC','IND')))
         ORDER BY p.proces_nome
     ";
 
     $stmtProcessos = $myConn->prepare($sqlProcessos);
     $stmtProcessos->execute([
         ':itemProcurado' => $itemProcurado,
-        ':anoCorrente'   => $anoCorrente
+        ':anoOrigem' => $anoCorrente, ':anoExecucao' => $anoCorrente,
+        ':anoCorrente'   => $anoCorrente,
+        ':orcTipo'      => $orcTipo
     ]);
 
     $processos = $stmtProcessos->fetchAll(PDO::FETCH_ASSOC);
@@ -125,7 +153,8 @@ try {
         INNER JOIN orcamento o
             ON o.orc_check = p.proces_orc_check
         WHERE o.orc_rubrica = :itemProcurado
-          AND o.orc_ano = :anoCorrente
+          AND o.orc_ano <= :anoCorrente
+          AND ($sqlGrupo) = :orcTipo
           AND p.proces_report_valores = 1
           AND h.historico_descr_cod IN (9, 14, 15, 100)
         GROUP BY h.historico_proces_check
@@ -134,7 +163,8 @@ try {
     $stmtAdjudicados = $myConn->prepare($sqlAdjudicados);
     $stmtAdjudicados->execute([
         ':itemProcurado' => $itemProcurado,
-        ':anoCorrente'   => $anoCorrente
+        ':anoCorrente'   => $anoCorrente,
+        ':orcTipo'      => $orcTipo
     ]);
 
     $adjudicados = $stmtAdjudicados->fetchAll(PDO::FETCH_ASSOC);
@@ -160,13 +190,14 @@ try {
             ON p.proces_check = f.fact_proces_check
         INNER JOIN orcamento o
             ON o.orc_check = p.proces_orc_check
-        INNER JOIN entidade e
+        LEFT JOIN entidade e
             ON e.ent_cod = f.fact_ent_cod
         WHERE o.orc_rubrica = :itemProcurado
-          AND o.orc_ano = :anoCorrente
+          AND o.orc_ano <= :anoCorrente
+          AND ($sqlGrupo) = :orcTipo
           AND p.proces_report_valores = 1
           AND f.fact_tipo IN ('FTN', 'FTC', 'NC', 'REF', 'IND')
-          AND YEAR(f.fact_data) = :anoFatura
+          AND YEAR(f.fact_data) <= :anoFatura
         ORDER BY
             f.fact_proces_check,
             f.fact_data,
@@ -177,6 +208,7 @@ try {
     $stmtFaturas->execute([
         ':itemProcurado' => $itemProcurado,
         ':anoCorrente'   => $anoCorrente,
+        ':orcTipo'      => $orcTipo,
         ':anoFatura'     => $anoCorrente
     ]);
 
@@ -213,18 +245,66 @@ try {
     // ==========================================================
     // 8. ASSOCIAR ADJUDICAÇÃO E FATURAS AOS PROCESSOS
     // ==========================================================
+    // Correspondência anual sem multiplicar processos ou faturas.
+    $indices = [];
+    $chaves = [];
+    foreach ($orcamentos as $orc) {
+        $chaves[$orc['orc_check']] = true;
+        $chave = json_encode(array_map('strval', [$itemProcurado, $orc['orcamento_tipo'], $orc['orcamento_regime']]));
+        $indices[$chave][] = $orc['orc_check'];
+    }
+    $sinteticos = [];
+    foreach ($processos as &$pr) {
+        $chave = json_encode(array_map('strval', [$pr['rubrica_origem'], $pr['tipo_origem'], $pr['regime_origem']]));
+        $candidatos = $indices[$chave] ?? [];
+        if (isset($chaves[$pr['proces_orc_check']])) {
+            $destino = $pr['proces_orc_check'];
+        } elseif (count($candidatos) === 1) {
+            $destino = $candidatos[0];
+        } else {
+            $destino = 'SEM_DOTACAO|' . hash('sha256', $chave);
+            if (!isset($sinteticos[$destino])) {
+                $sinteticos[$destino] = true;
+                $orcamentos[] = [
+                    'orc_check' => $destino, 'orc_rubrica' => $pr['rubrica_origem'],
+                    'orcamento_tipo' => $pr['tipo_origem'], 'orcamento_regime' => $pr['regime_origem'],
+                    'orcamento_valor' => 0,
+                    'orcamento_ano' => $anoCorrente,
+                    'orcamento_grupo' => $pr['grupo_origem'],
+                    'orcamento_descritivo' => (count($candidatos) ? '[Correspondência ambígua] ' : '[Sem dotação anual] ') . $pr['descritivo_origem'],
+                    'sem_dotacao' => true
+                ];
+            }
+        }
+        $pr['orc_check_ano'] = $destino;
+        $pr['ano_analise'] = (int)$anoCorrente;
+        $pr['plurianual'] = (int)$pr['ano_origem'] < (int)$anoCorrente;
+    }
+    unset($pr);
+
     $mapProcessos = [];
 
     foreach ($processos as $processo) {
         $procesCheck = $processo['proces_check'];
-        $orcCheck    = $processo['proces_orc_check'];
+        $orcCheck    = $processo['orc_check_ano'];
 
-        $processo['adjudicado'] =
-            $mapAdjudicados[$procesCheck] ?? 0;
-
-        $processo['faturas'] =
-            $mapFaturas[$procesCheck] ?? [];
-
+        $processo['adjudicado'] = $mapAdjudicados[$procesCheck] ?? 0;
+        $processo['adjudicado_global'] = $processo['adjudicado'];
+        $processo['faturas'] = [];
+        $processo['faturado_acumulado'] = 0;
+        $processo['faturado_ano'] = 0;
+        foreach ($mapFaturas[$procesCheck] ?? [] as $fatura) {
+            $valor = $fatura['fact_tipo'] === 'REF' ? 0 : (float)$fatura['fact_valor'];
+            $processo['faturado_acumulado'] += $valor;
+            if ((int)substr($fatura['fact_data'], 0, 4) === (int)$anoCorrente) {
+                $processo['faturas'][] = $fatura;
+                $processo['faturado_ano'] += $valor;
+            }
+        }
+        $processo['faturado'] = $processo['faturado_ano'];
+        $processo['faturado_transitado'] = $processo['plurianual'] ? $processo['faturado_ano'] : 0;
+        $processo['saldo_contratual'] = $processo['adjudicado'] - $processo['faturado_acumulado'];
+        $processo['saldo'] = $processo['saldo_contratual'];
         if (!isset($mapProcessos[$orcCheck])) {
             $mapProcessos[$orcCheck] = [];
         }
@@ -241,6 +321,10 @@ try {
 
         $orcamento['processos'] =
             $mapProcessos[$orcCheck] ?? [];
+        $orcamento['previsto_original'] = (float)$orcamento['orcamento_valor'];
+        $orcamento['faturado_transitado'] = array_sum(array_column($orcamento['processos'], 'faturado_transitado'));
+        $orcamento['previsto_ajustado'] = $orcamento['previsto_original'] + $orcamento['faturado_transitado'];
+
     }
 
     unset($orcamento);

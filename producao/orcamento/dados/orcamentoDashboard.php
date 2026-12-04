@@ -2,7 +2,7 @@
 
 // ==========================================================
 // ORÇAMENTO DASHBOARD
-// Rubrica -> Orçamento -> Processo -> Faturas
+// Grupo -> Rubrica -> Orçamento -> Processo -> Faturas
 // ==========================================================
 
 include "../../../global/config/dbConn.php";
@@ -22,6 +22,14 @@ if (isset($_GET['anoCorrente'])) {
 
 
 try {
+
+    // Classificação única, aplicada antes de agregar os valores.
+    $sqlGrupo = "CASE
+        WHEN UPPER(COALESCE(o.orc_tipo, '')) LIKE '%INV%' THEN 'INV'
+        WHEN UPPER(COALESCE(o.orc_tipo, '')) LIKE '%FSE%' THEN 'FSE'
+        WHEN UPPER(COALESCE(o.orc_tipo, '')) LIKE '%CTR%' OR UPPER(COALESCE(o.orc_tipo, '')) LIKE '%PRT%' THEN 'CTR'
+        ELSE 'OUTRO'
+    END";
 
     // ======================================================
     // 1. RUBRICAS / TOTAIS DOS CARTÕES
@@ -47,6 +55,7 @@ try {
     $sqlRubricas = "
         SELECT
             o.orc_ano AS ano,
+            ($sqlGrupo) AS grupo,
             o.orc_rubrica AS cod,
 
             r.rub_tipo AS tipo,
@@ -68,12 +77,14 @@ try {
 
         GROUP BY
             o.orc_ano,
+            ($sqlGrupo),
             o.orc_rubrica,
             r.rub_tipo,
             r.rub_rubrica,
             r.rub_item
 
         ORDER BY
+            ($sqlGrupo),
             o.orc_rubrica,
             r.rub_tipo DESC,
             r.rub_rubrica ASC,
@@ -100,6 +111,7 @@ try {
 
             o.orc_ano AS ano,
             o.orc_tipo AS tipo,
+            ($sqlGrupo) AS grupo,
             o.orc_regime AS regime,
             o.orc_conta_descritiva AS descritivo,
             o.orc_valor_previsto AS orcamento
@@ -132,8 +144,14 @@ try {
         SELECT
             p.proces_check,
             p.proces_orc_check,
+            o.orc_ano AS ano_origem, o.orc_tipo AS tipo_origem,
+            o.orc_regime AS regime_origem, o.orc_rubrica AS rubrica_origem,
+            o.orc_conta_descritiva AS descritivo_origem,
+            ($sqlGrupo) AS grupo_origem,
 
             o.orc_rubrica,
+            o.orc_tipo AS orc_tipo,
+            ($sqlGrupo) AS grupo,
 
             p.proces_linha_orc AS linha_orcamento,
             p.proces_linha_se AS linha_se,
@@ -153,11 +171,12 @@ try {
         INNER JOIN orcamento o
             ON o.orc_check = p.proces_orc_check
 
-        WHERE o.orc_ano = :anoCorrente
+        WHERE o.orc_ano <= :anoCorrente
 
           AND o.orc_rubrica NOT IN (999)
 
           AND p.proces_report_valores = 1
+          AND (o.orc_ano = :anoOrigem OR EXISTS (SELECT 1 FROM factura fx WHERE fx.fact_proces_check = p.proces_check AND YEAR(fx.fact_data) = :anoExecucao AND fx.fact_tipo IN ('FTN','FTC','NC','IND')))
 
         ORDER BY
             o.orc_rubrica,
@@ -167,6 +186,7 @@ try {
     $stmtProcessos = $myConn->prepare($sqlProcessos);
 
     $stmtProcessos->execute([
+        ':anoOrigem' => $anoCorrente, ':anoExecucao' => $anoCorrente,
         ':anoCorrente' => $anoCorrente
     ]);
 
@@ -198,7 +218,7 @@ try {
         INNER JOIN orcamento o
             ON o.orc_check = p.proces_orc_check
 
-        WHERE o.orc_ano = :anoCorrente
+        WHERE o.orc_ano <= :anoCorrente
 
           AND o.orc_rubrica NOT IN (999)
 
@@ -261,16 +281,17 @@ try {
         INNER JOIN orcamento o
             ON o.orc_check = p.proces_orc_check
 
-        INNER JOIN entidade e
+        LEFT JOIN entidade e
             ON e.ent_cod = f.fact_ent_cod
 
-        WHERE o.orc_ano = :anoCorrente
+        WHERE o.orc_ano <= :anoCorrente
 
           AND o.orc_rubrica NOT IN (999)
 
           AND p.proces_report_valores = 1
 
-          AND f.fact_tipo IN ('FTN', 'FTC', 'NC', 'REF', 'IND', 'IVA')
+          AND f.fact_tipo IN ('FTN', 'FTC', 'NC', 'REF', 'IND')
+          AND YEAR(f.fact_data) <= :anoFatura
 
           
 
@@ -285,238 +306,140 @@ try {
 
     $stmtFaturas->execute([
         ':anoCorrente' => $anoCorrente,
-        //':anoFatura'   => $anoCorrente
+        ':anoFatura' => $anoCorrente
     ]);
 
     $faturas = $stmtFaturas->fetchAll(PDO::FETCH_ASSOC);
 
 
-    // ======================================================
-    // 6. MAPA DE ADJUDICAÇÕES POR PROCESSO
-    // ======================================================
-
+    // 6. Indexar adjudicações e faturas por processo
     $mapAdjudicados = [];
-
     foreach ($adjudicados as $item) {
-
-        $procesCheck = $item['proces_check'];
-
-        $mapAdjudicados[$procesCheck] =
-            (float) $item['adjudicado'];
+        $mapAdjudicados[$item['proces_check']] = (float) $item['adjudicado'];
     }
-
-
-    // ======================================================
-    // 7. MAPA DE FATURAS POR PROCESSO
-    // ======================================================
 
     $mapFaturas = [];
-
     foreach ($faturas as $fatura) {
-
-        $procesCheck =
-            $fatura['fact_proces_check'];
-
-        if (!isset($mapFaturas[$procesCheck])) {
-            $mapFaturas[$procesCheck] = [];
-        }
-
-        $mapFaturas[$procesCheck][] =
-            $fatura;
+        $mapFaturas[$fatura['fact_proces_check']][] = $fatura;
     }
 
-
-    // ======================================================
-    // 8. ASSOCIAR ADJUDICAÇÃO E FATURAS AOS PROCESSOS
-    // ======================================================
+    // 7. Associar processos exclusivamente ao seu orçamento
+    // Correspondência anual sem multiplicar processos ou faturas.
+    $indices = [];
+    $chaves = [];
+    foreach ($orcamentos as $orc) {
+        $chaves[$orc['orc_check']] = true;
+        $chave = json_encode(array_map('strval', [$orc['orc_rubrica'], $orc['tipo'], $orc['regime']]));
+        $indices[$chave][] = $orc['orc_check'];
+    }
+    $sinteticos = [];
+    foreach ($processos as &$pr) {
+        $chave = json_encode(array_map('strval', [$pr['rubrica_origem'], $pr['tipo_origem'], $pr['regime_origem']]));
+        $candidatos = $indices[$chave] ?? [];
+        if (isset($chaves[$pr['proces_orc_check']])) {
+            $destino = $pr['proces_orc_check'];
+        } elseif (count($candidatos) === 1) {
+            $destino = $candidatos[0];
+        } else {
+            $destino = 'SEM_DOTACAO|' . hash('sha256', $chave);
+            if (!isset($sinteticos[$destino])) {
+                $sinteticos[$destino] = true;
+                $orcamentos[] = [
+                    'orc_check' => $destino, 'orc_rubrica' => $pr['rubrica_origem'],
+                    'tipo' => $pr['tipo_origem'], 'regime' => $pr['regime_origem'],
+                    'orcamento' => 0,
+                    'ano' => $anoCorrente,
+                    'grupo' => $pr['grupo_origem'],
+                    'descritivo' => (count($candidatos) ? '[Correspondência ambígua] ' : '[Sem dotação anual] ') . $pr['descritivo_origem'],
+                    'sem_dotacao' => true
+                ];
+            }
+        }
+        $pr['orc_check_ano'] = $destino;
+        $pr['ano_analise'] = (int)$anoCorrente;
+        $pr['plurianual'] = (int)$pr['ano_origem'] < (int)$anoCorrente;
+    }
+    unset($pr);
 
     $mapProcessosPorOrcamento = [];
-    $mapProcessosPorRubrica   = [];
-
-
     foreach ($processos as $processo) {
-
-        $procesCheck =
-            $processo['proces_check'];
-
-        $orcCheck =
-            $processo['proces_orc_check'];
-
-        $rubricaCod =
-            $processo['orc_rubrica'];
-
-
-        // --------------------------------------------------
-        // Adjudicado
-        // --------------------------------------------------
-
-        $processo['adjudicado'] =
-            $mapAdjudicados[$procesCheck] ?? 0;
-
-
-        // --------------------------------------------------
-        // Faturas
-        // --------------------------------------------------
-
-        $processo['faturas'] =
-            $mapFaturas[$procesCheck] ?? [];
-
-
-        // --------------------------------------------------
-        // Total faturado do processo
-        // --------------------------------------------------
-
-        $totalFaturadoProcesso = 0;
-
-        foreach ($processo['faturas'] as $fatura) {
-
-            $totalFaturadoProcesso +=
-                (float) $fatura['fact_valor'];
+        $id = $processo['proces_check'];
+        $processo['adjudicado'] = $mapAdjudicados[$id] ?? 0;
+        $processo['adjudicado_global'] = $processo['adjudicado'];
+        $processo['faturas'] = [];
+        $processo['faturado_acumulado'] = 0;
+        $processo['faturado_ano'] = 0;
+        foreach ($mapFaturas[$id] ?? [] as $fatura) {
+            $valor = $fatura['fact_tipo'] === 'REF' ? 0 : (float)$fatura['fact_valor'];
+            $processo['faturado_acumulado'] += $valor;
+            if ((int)substr($fatura['fact_data'], 0, 4) === (int)$anoCorrente) {
+                $processo['faturas'][] = $fatura;
+                $processo['faturado_ano'] += $valor;
+            }
         }
-
-        $processo['faturado'] =
-            $totalFaturadoProcesso;
-
-
-        // --------------------------------------------------
-        // Saldo
-        // --------------------------------------------------
-
-        $processo['saldo'] =
-            (float) $processo['val_max']
-            -
-            (float) $processo['adjudicado'];
-
-
-        // --------------------------------------------------
-        // Por orçamento
-        // --------------------------------------------------
-
-        if (!isset(
-            $mapProcessosPorOrcamento[$orcCheck]
-        )) {
-            $mapProcessosPorOrcamento[$orcCheck] = [];
-        }
-
-        $mapProcessosPorOrcamento[$orcCheck][] =
-            $processo;
-
-
-        // --------------------------------------------------
-        // Diretamente por rubrica
-        //
-        // Isto é importante para o PDF geral.
-        // --------------------------------------------------
-
-        if (!isset(
-            $mapProcessosPorRubrica[$rubricaCod]
-        )) {
-            $mapProcessosPorRubrica[$rubricaCod] = [];
-        }
-
-        $mapProcessosPorRubrica[$rubricaCod][] =
-            $processo;
+        $processo['faturado'] = $processo['faturado_ano'];
+        $processo['faturado_transitado'] = $processo['plurianual'] ? $processo['faturado_ano'] : 0;
+        $processo['saldo_contratual'] = $processo['adjudicado'] - $processo['faturado_acumulado'];
+        $processo['saldo'] = $processo['saldo_contratual'];
+        $mapProcessosPorOrcamento[$processo['orc_check_ano']][] = $processo;
     }
 
-
-    // ======================================================
-    // 9. ASSOCIAR PROCESSOS AOS ORÇAMENTOS
-    // ======================================================
-
-    $mapOrcamentosPorRubrica = [];
-
+    // 8. Agrupar orçamentos por tipo e rubrica
+    $mapOrcamentos = [];
     foreach ($orcamentos as $orcamento) {
-
-        $orcCheck =
-            $orcamento['orc_check'];
-
-        $rubricaCod =
-            $orcamento['orc_rubrica'];
-
-
-        $orcamento['processos'] =
-            $mapProcessosPorOrcamento[$orcCheck]
-            ?? [];
-
-
-        if (!isset(
-            $mapOrcamentosPorRubrica[$rubricaCod]
-        )) {
-            $mapOrcamentosPorRubrica[$rubricaCod] = [];
-        }
-
-        $mapOrcamentosPorRubrica[$rubricaCod][] =
-            $orcamento;
+        $grupo = $orcamento['grupo'];
+        $cod = $orcamento['orc_rubrica'];
+        $orcamento['processos'] = $mapProcessosPorOrcamento[$orcamento['orc_check']] ?? [];
+        
+        $orcamento['previsto_original'] = (float)$orcamento['orcamento'];
+        $orcamento['faturado_transitado'] = array_sum(array_column($orcamento['processos'], 'faturado_transitado'));
+        $orcamento['previsto_ajustado'] = $orcamento['previsto_original'] + $orcamento['faturado_transitado'];
+        $mapOrcamentos[$grupo][$cod][] = $orcamento;
     }
 
-
-    // ======================================================
-    // 10. ASSOCIAR TUDO À RUBRICA
-    // ======================================================
-
+    // 9. Construir cartões a partir da hierarquia única
+    // Grupo -> Rubrica -> Orçamento -> Processo -> Faturas
+    // Criar rubricas sem dotação anual quando necessário.
+    $existentes = [];
+    foreach ($rubricas as $r) $existentes[$r['grupo']][$r['cod']] = true;
+    $stmtMeta = $myConn->prepare('SELECT rub_tipo AS tipo, rub_rubrica AS rubrica, rub_item AS item FROM rubricas WHERE rub_cod = :cod');
+    foreach ($orcamentos as $orc) {
+        $g = $orc['grupo']; $c = $orc['orc_rubrica'];
+        if (!isset($existentes[$g][$c])) {
+            $stmtMeta->execute([':cod' => $c]);
+            $meta = $stmtMeta->fetch(PDO::FETCH_ASSOC) ?: [];
+            $rubricas[] = array_merge(['tipo'=>'', 'rubrica'=>'', 'item'=>'Sem dotação anual'], $meta, ['ano'=>$anoCorrente, 'grupo'=>$g, 'cod'=>$c, 'previsto'=>0]);
+            $existentes[$g][$c] = true;
+        }
+    }
     foreach ($rubricas as &$rubrica) {
+        $grupo = $rubrica['grupo'];
+        $cod = $rubrica['cod'];
+        $rubrica['id'] = $grupo . '|' . $cod;
+        $rubrica['orcamentos'] = $mapOrcamentos[$grupo][$cod] ?? [];
+        $rubrica['processos'] = [];
+        $rubrica['adjudicado'] = 0;
+        $rubrica['faturado'] = 0;
+        $rubrica['faturado_acumulado'] = 0;
 
-        $rubricaCod =
-            $rubrica['cod'];
-
-
-        // --------------------------------------------------
-        // Estrutura completa:
-        //
-        // Rubrica -> Orçamento -> Processo -> Faturas
-        // --------------------------------------------------
-
-        $rubrica['orcamentos'] =
-            $mapOrcamentosPorRubrica[$rubricaCod]
-            ?? [];
-
-
-        // --------------------------------------------------
-        // Estrutura simplificada:
-        //
-        // Rubrica -> Processo -> Faturas
-        //
-        // É esta que o nosso PDF utiliza.
-        // --------------------------------------------------
-
-        $rubrica['processos'] =
-            $mapProcessosPorRubrica[$rubricaCod]
-            ?? [];
-
-
-        // ==================================================
-        // RECALCULAR TOTAIS DA RUBRICA
-        // ==================================================
-
-        $totalAdjudicado = 0;
-        $totalFaturado   = 0;
-
-
-        foreach (
-            $rubrica['processos']
-            as $processo
-        ) {
-
-            $totalAdjudicado +=
-                (float) $processo['adjudicado'];
-
-            $totalFaturado +=
-                (float) $processo['faturado'];
+        // A lista plana usada pelo JavaScript e PDF deriva dos
+        // mesmos orçamentos, evitando associações paralelas.
+        foreach ($rubrica['orcamentos'] as $orcamento) {
+            foreach ($orcamento['processos'] as $processo) {
+                $rubrica['processos'][] = $processo;
+                $rubrica['adjudicado'] += $processo['adjudicado'];
+                $rubrica['faturado'] += $processo['faturado'];
+                $rubrica['faturado_acumulado'] += $processo['faturado_acumulado'];
+            }
         }
-
-
-        $rubrica['adjudicado'] =
-            $totalAdjudicado;
-
-        $rubrica['faturado'] =
-            $totalFaturado;
+        $rubrica['previsto_original'] = (float)$rubrica['previsto'];
+        $rubrica['faturado_transitado'] = array_sum(array_column($rubrica['orcamentos'], 'faturado_transitado'));
+        $rubrica['previsto_ajustado'] = $rubrica['previsto_original'] + $rubrica['faturado_transitado'];
     }
-
     unset($rubrica);
 
-
     // ======================================================
-    // 11. RETORNO FINAL
+    // 10. RETORNO FINAL
     // ======================================================
     //
     // IMPORTANTE:
