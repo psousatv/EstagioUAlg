@@ -29,10 +29,22 @@ $(document).ready(function () {
     const totalAdjudicadoAno = processos.reduce((total, processo) =>
       total + (Number(processo.ano_origem) === Number(processo.ano_analise ?? queryParams.anoCorrente)
         ? formatNumero(processo.adjudicado) : 0), 0);
-    const saldo = totalAdjudicadoAno > totalFaturado
-      ? totalAdjudicadoAno - totalFaturado
-      : totalOrcamento - totalFaturado;
-    return { totalOrcamento, totalAdjudicadoAno, totalProgramado, totalFaturado, saldo };
+    
+    let saldo;
+
+        if (totalAdjudicadoAno > totalFaturado &&
+            totalOrcamento <= totalProgramado) {
+        
+            // Considerar os compromissos ainda por faturar
+            saldo = totalProgramado - totalAdjudicadoAno;
+        
+        } else {
+        
+            // Considerar a execução financeira efetiva
+            saldo = totalProgramado - totalFaturado;
+        }
+    
+      return { totalOrcamento, totalAdjudicadoAno, totalProgramado, totalFaturado, saldo };
   }
 
   function prepararDados(data) {
