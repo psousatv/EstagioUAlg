@@ -324,6 +324,7 @@ try {
         $orcamento['previsto_original'] = (float)$orcamento['orcamento_valor'];
         $orcamento['faturado_transitado'] = array_sum(array_column($orcamento['processos'], 'faturado_transitado'));
         $orcamento['previsto_ajustado'] = $orcamento['previsto_original'] + $orcamento['faturado_transitado'];
+        //$orcamento['saldo_orcamental'] = $orcamento['previsto_ajustado'] - $processo['faturado'];
 
     }
 
