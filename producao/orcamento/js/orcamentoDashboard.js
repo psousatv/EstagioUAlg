@@ -6,73 +6,30 @@ var anoCorrente = new Date().getFullYear();
 
 
 // ======================================================
-    // FUNÇÕES AUXILIARES
-    // ======================================================
+// FUNÇÕES AUXILIARES
+// ======================================================
 
-    function numero(valor) {
-        const resultado = Number(valor);
-        return Number.isFinite(resultado) ? resultado : 0;
-    }
+function textoPDF(valor) {
 
+    if (valor === null || valor === undefined) return '';
 
-    function moeda(valor) {
-        return new Intl.NumberFormat('de-DE', {style: 'currency', currency: 'EUR'}).format(numero(valor));
-    }
-
-
-    function textoPDF(valor) {
-
-        if (valor === null || valor === undefined) return '';
-
-        return String(valor)
-            .replace(/\u00A0/g, ' ')
-            .replace(/[^\x20-\xFFÀ-ÿ]/g, '');
-    }
+    return String(valor)
+        .replace(/\u00A0/g, ' ')
+        .replace(/[^\x20-\xFFÀ-ÿ]/g, '');
+}
 
 
-    function dataPT(valor) {
-        if (!valor) {return '';}
+function calcularFaturadoAno(dados, ano) {
 
-        const data = String(valor).substring(0, 10);
-        const partes = data.split('-');
-      
-        if (partes.length !== 3) {return escapeHtml(valor);}
-      
-        const [ano, mes, dia] = partes;
-      
-        return `${dia}-${mes}-${ano}`;
-    }
-
-
-    function expediente(valor) {
-        if (!valor) {return '';}
-
-        const texto = String(valor).trim();
-      
-        if (/^[A-Za-z0-9]\.\d+\.\d+$/.test(texto)) {
-          return texto;
-        }
-      
-        const prefixo = texto.charAt(0);
-        const registo = texto.slice(1, -2);
-        const ano = texto.slice(-2);
-        
-      
-        return `${prefixo}.${registo.padStart(5, '0')}.${ano}`;
-
-    }
-
-   function calcularFaturadoAno(dados, ano) {
-
-    return (dados.processos || [])
-        .flatMap(processo => processo.faturas || [])
-        .filter(fatura =>
-            Number(String(fatura.fact_data || '').substring(0, 4)) === Number(ano)
-            && !['REF'].includes(fatura.fact_tipo)
-        )
-        .reduce((total, fatura) =>
-            total + (fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor)), 0
-        );
+return (dados.processos || [])
+    .flatMap(processo => processo.faturas || [])
+    .filter(fatura =>
+        Number(String(fatura.fact_data || '').substring(0, 4)) === Number(ano)
+        && !['REF'].includes(fatura.fact_tipo)
+    )
+    .reduce((total, fatura) =>
+        total + (fatura.fact_tipo === 'REF' ? 0 : formatNumero(fatura.fact_valor)), 0
+    );
 }
 
 // ==========================================================
@@ -116,10 +73,10 @@ function cartoes(endereco) {
             // VALORES FINANCEIROS
             // ======================================================
         
-            const previsto = numero(dados.previsto_ajustado ?? dados.previsto);
-            const adjudicado = numero(dados.adjudicado);
+            const previsto = formatNumero(dados.previsto_ajustado ?? dados.previsto);
+            const adjudicado = formatNumero(dados.adjudicado);
         
-            const faturacao_contratual = numero(dados.faturado_acumulado);
+            const faturacao_contratual = formatNumero(dados.faturado_acumulado);
         
             const faturacao_anual = calcularFaturadoAno(
                 dados,
@@ -197,13 +154,13 @@ function cartoes(endereco) {
                             <div class="metrica">
                                 <div class="metrica-label">Adjudicado global</div>
                                 <div class="metrica-valor">
-                                    ${moeda(dados.adjudicado)}
+                                    ${formatCurrency(dados.adjudicado)}
                                 </div>
                             </div>
                             <div class="metrica">
                                 <div class="metrica-label">Faturado acumulado</div>
                                 <div class="metrica-valor">
-                                    ${moeda(faturacao_contratual)}
+                                    ${formatCurrency(faturacao_contratual)}
                                 </div>
                             </div>
                             <div class="metrica">
@@ -225,13 +182,13 @@ function cartoes(endereco) {
                             <div class="metrica">
                                 <div class="metrica-label">Previsto ajustado</div>
                                 <div class="metrica-valor">
-                                    ${moeda(previsto)}<div class="small">Original: ${moeda(dados.previsto_original)}<br>Transitado: ${moeda(dados.faturado_transitado)}</div>
+                                    ${formatCurrency(previsto)}<div class="small">Original: ${formatCurrency(dados.previsto_original)}<br>Transitado: ${formatCurrency(dados.faturado_transitado)}</div>
                                 </div>
                             </div>
                             <div class="metrica">
                                 <div class="metrica-label">Faturado</div>
                                 <div class="metrica-valor">
-                                    ${moeda(faturacao_anual)}
+                                    ${formatCurrency(faturacao_anual)}
                                 </div>
                             </div>
                             <div class="metrica">
@@ -383,7 +340,7 @@ function prepararExecucaoOrcamento(rubricas) {
                 if (fatura.fact_tipo === 'REF') return;
 
                 const valor =
-                    numero(
+                    formatNumero(
                         fatura.fact_valor
                     );
 
@@ -442,9 +399,9 @@ function prepararExecucaoOrcamento(rubricas) {
         // TOTAIS DA RUBRICA
         // --------------------------------------------------
 
-        const previsto = numero(rubrica.previsto_ajustado ?? rubrica.previsto);
-        const adjudicado = numero(rubrica.adjudicado);
-        const faturado = numero(rubrica.faturado);
+        const previsto = formatNumero(rubrica.previsto_ajustado ?? rubrica.previsto);
+        const adjudicado = formatNumero(rubrica.adjudicado);
+        const faturado = formatNumero(rubrica.faturado);
 
         // Saldo pedido:
         //
@@ -469,14 +426,14 @@ function prepararExecucaoOrcamento(rubricas) {
 
             // Código da rubrica usado para ordenação
             grupo: identificarGrupoOrcamento(rubrica.grupo),
-            rubCod: numero(rubrica.cod || rubrica.rub_cod),
+            rubCod: formatNumero(rubrica.cod || rubrica.rub_cod),
             rubrica: nomeRubrica,
             previsto: previsto,
             adjudicado: adjudicado,
             saldo: saldo,
             numeroProcessos: processos.length,
             numeroFaturas: numeroFaturas,
-            faturado: rubrica.faturado !== undefined ? numero(rubrica.faturado) : faturadoCalculado,
+            faturado: rubrica.faturado !== undefined ? formatNumero(rubrica.faturado) : faturadoCalculado,
             jan: faturacaoMensal[0],
             fev: faturacaoMensal[1],
             mar: faturacaoMensal[2],
@@ -506,7 +463,7 @@ function agruparExecucaoOrcamento(dados) {
             .sort((a, b) => a.rubCod - b.rubCod);
         const subtotal = {rubrica: 'Subtotal — ' + nomeGrupoOrcamento(grupo), grupo};
         camposSubtotalExecucao.forEach(campo => {
-            subtotal[campo] = linhas.reduce((soma, item) => soma + numero(item[campo]), 0);
+            subtotal[campo] = linhas.reduce((soma, item) => soma + formatNumero(item[campo]), 0);
         });
         return {grupo, linhas, subtotal};
     }).filter(item => item.linhas.length > 0);
@@ -687,7 +644,7 @@ function renderTabelaExecucaoOrcamento(rubricas) {
 
 
             const valor =
-                numero(data);
+                formatNumero(data);
 
 
             // Para visualização:
@@ -699,7 +656,7 @@ function renderTabelaExecucaoOrcamento(rubricas) {
                 type === 'filter'
             ) {
 
-                return moeda(
+                return formatCurrency(
                     valor
                 );
             }
@@ -805,12 +762,12 @@ function renderTabelaExecucaoOrcamento(rubricas) {
                         .data()
                         .reduce(
                             (soma, valor) =>
-                                soma + numero(valor),
+                                soma + formatNumero(valor),
                             0
                         );
 
                     $(api.column(coluna).footer())
-                        .html(moeda(total));
+                        .html(formatCurrency(total));
                 }
             },
 
@@ -836,7 +793,7 @@ function renderTabelaExecucaoOrcamento(rubricas) {
                     const estilo = {backgroundColor: '#e9ecef', color: '#212529'};
                     tr.append($('<td>').css(estilo).text(subtotal.rubrica));
                     camposSubtotalExecucao.forEach(campo => {
-                        tr.append($('<td>').addClass('text-right').css(estilo).text(moeda(subtotal[campo])));
+                        tr.append($('<td>').addClass('text-right').css(estilo).text(formatCurrency(subtotal[campo])));
                     });
                     $(nos[indice]).after(tr);
                 });
@@ -1267,7 +1224,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
         // TOTAIS DA RUBRICA
         // --------------------------------------------------
 
-        let previstoRubrica = numero(
+        let previstoRubrica = formatNumero(
             rubrica.previsto_ajustado ?? rubrica.previsto ??
             rubrica.valor_previsto
         );
@@ -1279,12 +1236,12 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
         processos.forEach(processo => {
 
-            limiteRubrica += numero(
+            limiteRubrica += formatNumero(
                 processo.val_max ||
                 processo.limite
             );
 
-            adjudicadoRubrica += numero(processo.adjudicado);
+            adjudicadoRubrica += formatNumero(processo.adjudicado);
 
             const faturas =
                 Array.isArray(processo.faturas)
@@ -1293,7 +1250,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
             faturadoRubrica += faturas.reduce(
                 (total, fatura) =>
-                    total + (fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor)),
+                    total + (fatura.fact_tipo === 'REF' ? 0 : formatNumero(fatura.fact_valor)),
                 0
             );
 
@@ -1317,7 +1274,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                         }
                     },
                     {
-                        content: moeda(previstoRubrica),
+                        content: formatCurrency(previstoRubrica),
                         styles: { halign: 'right' }
                     },
                     {
@@ -1328,7 +1285,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                         }
                     },
                     {
-                        content: moeda(adjudicadoRubrica),
+                        content: formatCurrency(adjudicadoRubrica),
                         styles: { halign: 'right' }
                     }
                 ],
@@ -1342,7 +1299,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                         }
                     },
                     {
-                        content: moeda(faturadoRubrica),
+                        content: formatCurrency(faturadoRubrica),
                         styles: { halign: 'right' }
                     },
                     {
@@ -1454,17 +1411,17 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
         doc.setTextColor(0, 0, 0);
 
 
-        const limite = numero(
+        const limite = formatNumero(
             processo.val_max ||
             processo.limite
         );
 
-        const adjudicado = numero(processo.adjudicado);
-        const faturado = numero(processo.faturado);
+        const adjudicado = formatNumero(processo.adjudicado);
+        const faturado = formatNumero(processo.faturado);
 
         const saldo =
             processo.saldo !== undefined
-                ? numero(processo.saldo)
+                ? formatNumero(processo.saldo)
                 : limite - faturado;
 
         const faturas =
@@ -1484,15 +1441,15 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                     {content: 'Linha SE.', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
                     processo.linha_se || '-',
                     {content: 'Limite', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
-                    {content: moeda(limite), styles: { halign: 'right' }}
+                    {content: formatCurrency(limite), styles: { halign: 'right' }}
                 ],
                 [
                     {content: 'Adjudicado global', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
-                    {content: moeda(adjudicado), styles: { halign: 'right' }},
+                    {content: formatCurrency(adjudicado), styles: { halign: 'right' }},
                     {content: 'Faturado', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
-                    {content: moeda(totalFaturadoProcesso), styles: { halign: 'right' }},
+                    {content: formatCurrency(totalFaturadoProcesso), styles: { halign: 'right' }},
                     {content: 'Saldo', styles: {fontStyle: 'bold', fillColor: [240, 240, 240]}},
-                    {content: moeda(saldo), styles: { halign: 'right' }},
+                    {content: formatCurrency(saldo), styles: { halign: 'right' }},
                     {content: '', colSpan: 2}
                 ],
                 [
@@ -1569,11 +1526,11 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
         const linhas = faturas.map(fatura => [
 
             textoPDF(fatura.ent_nome || '-'),
-            dataPT(fatura.fact_data), [fatura.fact_tipo, fatura.fact_num].filter(Boolean).join(' ') || '-',
-            expediente(fatura.fact_expediente), fatura.fact_auto_num || '-',
-            dataPT(fatura.fact_auto_data),
-            numero(fatura.fact_iva),
-            numero(fatura.fact_valor)
+            formatDate(fatura.fact_data), [fatura.fact_tipo, fatura.fact_num].filter(Boolean).join(' ') || '-',
+            formatExpediente(fatura.fact_expediente), fatura.fact_auto_num || '-',
+            formatDate(fatura.fact_auto_data),
+            formatNumero(fatura.fact_iva),
+            formatNumero(fatura.fact_valor)
         ]);
 
         doc.autoTable({
@@ -1623,7 +1580,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
                 if (
                     data.section === 'body' && [6, 7].includes(data.column.index)) {
-                    data.cell.text = [moeda(data.cell.raw)];
+                    data.cell.text = [formatCurrency(data.cell.raw)];
                 }
             },
 
@@ -1658,7 +1615,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
             }
 
             totaisPorTipoFatura[tipo].quantidade += 1;
-            totaisPorTipoFatura[tipo].valor += numero(fatura.fact_valor);
+            totaisPorTipoFatura[tipo].valor += formatNumero(fatura.fact_valor);
         });
     }
 
@@ -1698,7 +1655,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
                         faturacaoPorMes[chave] = 0;
                     }
 
-                    faturacaoPorMes[chave] += fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor);
+                    faturacaoPorMes[chave] += fatura.fact_tipo === 'REF' ? 0 : formatNumero(fatura.fact_valor);
                 });
             });
         });
@@ -1774,7 +1731,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
                     if (valor === 0) return;
 
-                    ctx.fillText(moeda(valor), barra.x, barra.y - 8);
+                    ctx.fillText(formatCurrency(valor), barra.x, barra.y - 8);
                 });
 
                 ctx.restore();
@@ -1839,11 +1796,11 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
         const tipos = Object.entries(totaisPorTipoFatura).sort(([a], [b]) => a.localeCompare(b, 'pt-PT'));
         const linhas = [
-            ['Total previsto ajustado', '', moeda(totalPrevistoGeral)],
-            ['Total limite dos processos', '', moeda(totalLimiteGeral)],
-            ['Total adjudicado global', '', moeda(totalAdjudicadoGeral)],
-            ['Total faturado', '', moeda(totalFaturadoGeral)],
-            ['Saldo ajustado', '', moeda(totalPrevistoGeral - totalFaturadoGeral)],
+            ['Total previsto ajustado', '', formatCurrency(totalPrevistoGeral)],
+            ['Total limite dos processos', '', formatCurrency(totalLimiteGeral)],
+            ['Total adjudicado global', '', formatCurrency(totalAdjudicadoGeral)],
+            ['Total faturado', '', formatCurrency(totalFaturadoGeral)],
+            ['Saldo ajustado', '', formatCurrency(totalPrevistoGeral - totalFaturadoGeral)],
             ['Processos', '', String(numeroProcessosGeral)],
             ['Faturas', '', String(numeroFaturasGeral)]
         ];
@@ -1852,7 +1809,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
             linhas.push(['Faturação por tipo', 'Registos', 'Valor']);
 
             tipos.forEach(([tipo, totais]) => {
-                linhas.push([tipo, String(totais.quantidade), moeda(totais.valor)]);
+                linhas.push([tipo, String(totais.quantidade), formatCurrency(totais.valor)]);
             });
         }
 
@@ -1936,7 +1893,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
-        doc.text(`Total: ${moeda(total)}`, pageWidth - marginRight - 3, startY + 6, { align: 'right' });
+        doc.text(`Total: ${formatCurrency(total)}`, pageWidth - marginRight - 3, startY + 6, { align: 'right' });
 
         doc.addImage(grafico.imagem, 'PNG', marginLeft, startY + 11, tableWidth, alturaGrafico);
 
@@ -1966,7 +1923,7 @@ function criarDocumentoExecucaoGeralPDF(rubricas, ano) {
         processos.forEach(processo => {
 
             const faturas = Array.isArray(processo.faturas) ? processo.faturas : [];
-            const totalFaturadoProcesso = faturas.reduce((total, fatura) => total + (fatura.fact_tipo === 'REF' ? 0 : numero(fatura.fact_valor)), 0);
+            const totalFaturadoProcesso = faturas.reduce((total, fatura) => total + (fatura.fact_tipo === 'REF' ? 0 : formatNumero(fatura.fact_valor)), 0);
 
             acumularTipoFatura(faturas);
             adicionarProcesso(processo, totalFaturadoProcesso);
@@ -2166,7 +2123,7 @@ function criarDocumentoTabelaExecucaoPDF(dados, ano) {
             (valor, indice) => {
 
                 totais[indice] +=
-                    numero(valor);
+                    formatNumero(valor);
             }
         );
 
@@ -2388,7 +2345,7 @@ function criarDocumentoTabelaExecucaoPDF(dados, ano) {
             ) {
 
                 data.cell.text = [
-                    moeda(data.cell.raw)
+                    formatCurrency(data.cell.raw)
                 ];
             }
 

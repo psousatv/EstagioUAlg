@@ -1,75 +1,3 @@
-// ==========================================================
-// FUNÇÕES GLOBAIS DE APOIO
-// ==========================================================
-function formatNumero(valor) {
-  const resultado = Number(valor);
-  return Number.isFinite(resultado) ? resultado : 0;
-}
-
-function formatCurrency(valor) {
-  return new Intl.NumberFormat("de-DE", {
-    style: "currency",
-    currency: "EUR",
-  }).format(formatNumero(valor));
-}
-
-function formatDate(valor) {
-  if (!valor) {
-    return "";
-  }
-
-  const data = String(valor).substring(0, 10);
-  const partes = data.split("-");
-
-  if (partes.length !== 3) {
-    return escapeHtml(valor);
-  }
-
-  const [ano, mes, dia] = partes;
-
-  return `${dia}-${mes}-${ano}`;
-}
-
-function formatPercentage(valor) {
-  const resultado = Number(valor);
-
-  if (!Number.isFinite(resultado)) {
-    return "";
-  }
-
-  return `${resultado.toLocaleString("pt-PT", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}%`;
-}
-
-function escapeHtml(valor) {
-  return String(valor ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-function formatExpediente(valor) {
-  if (!valor) {
-    return "";
-  }
-
-  const texto = String(valor).trim();
-
-  if (/^[A-Za-z0-9]\.\d+\.\d+$/.test(texto)) {
-    return texto;
-  }
-
-  const prefixo = texto.charAt(0);
-  const registo = texto.slice(1, -2);
-  const ano = texto.slice(-2);
-
-  return `${prefixo}.${registo.padStart(5, "0")}.${ano}`;
-}
-
 $(document).ready(function () {
   const queryParams = getQueryParams();
   let table;
@@ -85,36 +13,26 @@ $(document).ready(function () {
 
     return faturas.reduce(
       (total, fatura) =>
-        total +
-        (fatura.fact_tipo === "REF" ? 0 : formatNumero(fatura.fact_valor)),
+        total + (fatura.fact_tipo === "REF" ? 0 : formatNumero(fatura.fact_valor)),
       0
     );
   }
 
   function calcularTotaisOrcamento(orcamento) {
-    const processos = Array.isArray(orcamento.processos)
-      ? orcamento.processos
-      : [];
-    const totalOrcamento = formatNumero(
-      orcamento.previsto_ajustado ?? orcamento.orcamento_valor
-    );
-    const totalAdjudicado = processos.reduce(
-      (total, processo) => total + formatNumero(processo.adjudicado),
-      0
-    );
+    const processos = Array.isArray(orcamento.processos) ? orcamento.processos : [];
+    const totalOrcamento = formatNumero(orcamento.previsto_ajustado ?? orcamento.orcamento_valor);
     const totalFaturado = processos.reduce(
-      (total, processo) => total + calcularFaturadoProcesso(processo),
-      0
+      (total, processo) => total + calcularFaturadoProcesso(processo), 0
     );
-    //const saldo = totalOrcamento - totalFaturado;
-    const saldo = totalOrcamento - totalAdjudicado;
-
-    return {
-      totalOrcamento,
-      totalAdjudicado,
-      totalFaturado,
-      saldo,
-    };
+    const totalProgramado = processos.reduce((total, processo) =>
+      total + formatNumero(processo.programado_ano), 0);
+    const totalAdjudicadoAno = processos.reduce((total, processo) =>
+      total + (Number(processo.ano_origem) === Number(processo.ano_analise ?? queryParams.anoCorrente)
+        ? formatNumero(processo.adjudicado) : 0), 0);
+    const saldo = totalAdjudicadoAno > totalFaturado
+      ? totalAdjudicadoAno - totalFaturado
+      : totalOrcamento - totalFaturado;
+    return { totalOrcamento, totalAdjudicadoAno, totalProgramado, totalFaturado, saldo };
   }
 
   function prepararDados(data) {
@@ -128,13 +46,15 @@ $(document).ready(function () {
         processo.adjudicado = formatNumero(processo.adjudicado);
         processo.faturado = calcularFaturadoProcesso(processo);
 
-        processo.saldo = formatNumero(processo.saldo_contratual);
+        processo.faturado_acumulado = formatNumero(processo.faturado_acumulado ?? processo.faturado);
+        processo.saldo = processo.adjudicado - processo.faturado_acumulado;
       });
 
       const totais = calcularTotaisOrcamento(orcamento);
 
       orcamento.total_orcamento = totais.totalOrcamento;
-      orcamento.total_adjudicado = totais.totalAdjudicado;
+      orcamento.total_adjudicado_ano = totais.totalAdjudicadoAno;
+      orcamento.total_programado = totais.totalProgramado;
       orcamento.total_faturado = totais.totalFaturado;
       orcamento.saldo = totais.saldo;
     });
@@ -158,18 +78,18 @@ $(document).ready(function () {
     );
 
     let html = `
-      <table class="table nested table-dark mb-0 small">
+      <table class="table nested table-dark table-sm mb-0" style="font-size: 12px; width: 100%; table-layout: auto;">
         <thead>
           <tr>
-            <th>Regime</th>
-            <th>Linha ORC.</th>
-            <th>Linha SE.</th>
-            <th>Designação</th>
+            <th class="text-center" style="width: 1%; white-space: nowrap;">Regime</th>
+            <th class="text-center" style="width: 1%; white-space: nowrap;">Linha ORC.</th>
+            <th class="text-center" style="width: 1%; white-space: nowrap;">Linha SE.</th>
+            <th class="text-center" style="width: auto;">Designação</th>
             <!--th class="text-center">Processos</th-->
-            <th class="text-center">Adjudicado global</th>
-            <th class="text-center">Faturado</th>
-            <th class="text-center">Saldo contratual</th>
-            <th style="width: 45px;">Faturas</th>
+            <th class="text-center" style="width: 115px; min-width: 115px; white-space: normal;">Adjudicado<br>global</th>
+            <th class="text-center" style="width: 115px; min-width: 115px; white-space: normal;">Faturado<br>acumulado</th>
+            <th class="text-center" style="width: 115px; min-width: 115px; white-space: normal;">Saldo<br>contratual</th>
+            <th class="text-center" style="width: 45px;">Faturas</th>
             <th class="text-center" style="width: 95px;">Exportar</th>
           </tr>
         </thead>
@@ -189,15 +109,15 @@ $(document).ready(function () {
           <td>${escapeHtml(processo.processo_regime || "")}</td>
           <td>${escapeHtml(processo.processo_LOR || "")}</td>
           <td>${escapeHtml(processo.processo_LSE || "")}</td>
-          <td>
+          <td style="white-space: normal;">
             <a
               href="#"
               class="text-white link-processo"
               title="Abrir processo">
               ${escapeHtml(processo.processo_designacao || "")}${
         processo.plurianual
-          ? ` <span class="badge badge-info">Origem: ${escapeHtml(
-              processo.ano_origem
+          ? ` <span class="badge badge-info">Plano desde: ${escapeHtml(
+              processo.pp_ano_inicial
             )}</span>`
           : ""
       }
@@ -206,9 +126,9 @@ $(document).ready(function () {
           <!--td class="text-right">${formatCurrency(
             processo.processo_valor_max
           )}</td-->
-          <td class="text-right">${formatCurrency(processo.adjudicado)}</td>
-          <td class="text-right">${formatCurrency(processo.faturado)}</td>
-          <td class="text-right">${formatCurrency(processo.saldo)}</td>
+          <td class="text-right text-nowrap" style="width: 115px; min-width: 115px;">${formatCurrency(processo.adjudicado)}</td>
+          <td class="text-right text-nowrap" style="width: 115px; min-width: 115px;">${formatCurrency(processo.faturado_acumulado)}</td>
+          <td class="text-right text-nowrap" style="width: 115px; min-width: 115px;">${formatCurrency(processo.saldo)}</td>
           <!-- FATURAS -->
           <td class="text-center align-middle">${
             temFaturas
@@ -251,7 +171,7 @@ $(document).ready(function () {
           id="faturas-${escapeHtml(processoId)}"
           class="linha-faturas"
           style="display: none;">
-          <td colspan="10" class="p-0">${formatFaturas(processo.faturas)}</td>
+          <td colspan="9" class="p-0">${formatFaturas(processo.faturas)}</td>
         </tr>
       `;
     });
@@ -404,9 +324,11 @@ $(document).ready(function () {
     const totais = data.reduce(
       (acc, orcamento) => {
         acc.original += formatNumero(orcamento.previsto_original);
-        acc.transitado += formatNumero(orcamento.faturado_transitado);
+        acc.transitado += formatNumero(orcamento.programado_transitado);
         acc.totalOrcamento += formatNumero(orcamento.total_orcamento);
-        acc.totalAdjudicado += formatNumero(orcamento.total_adjudicado);
+        acc.saldo += formatNumero(orcamento.saldo);
+        acc.totalAdjudicado += formatNumero(orcamento.total_adjudicado_ano);
+        acc.totalProgramado += formatNumero(orcamento.total_programado);
         acc.totalFaturado += formatNumero(orcamento.total_faturado);
 
         return acc;
@@ -416,81 +338,36 @@ $(document).ready(function () {
         transitado: 0,
         totalOrcamento: 0,
         totalAdjudicado: 0,
+        totalProgramado: 0,
+        saldo: 0,
         totalFaturado: 0,
       }
     );
 
-    //const saldoTitulo = totais.totalOrcamento - totais.totalFaturado;
-    const saldoTitulo = totais.totalOrcamento - totais.totalAdjudicado;
+    const saldoTitulo = totais.saldo;
+
+    const ano = data.length > 0 ? data[0].orcamento_ano : queryParams.anoCorrente || "";
+    const indicadores = [
+      ["Orçamento", totais.totalOrcamento],
+      ["Adjudicado", totais.totalAdjudicado],
+      ["Programado", totais.totalProgramado],
+      ["Faturado", totais.totalFaturado],
+      ["Saldo", totais.saldo]
+    ];
 
     $("#kpiValores").html(`
-      <div class="row align-items-center mb-2">
-
-        <!-- ORÇAMENTO -->
-        <div class="col-md-2">
-          <div class="card bg-primary text-white h-100">
-            <div class="card-body py-2 px-2">
-              <div class="small">Orçamento Ajustado</div>
-
-              <div class="text-right font-weight-bold">
-                ${formatCurrency(totais.totalOrcamento)}
-                <div class="text-left w-100">
-                  <small>Original: ${formatCurrency(totais.original)}</small>
-                  <br>
-                  <small>Transitado: ${formatCurrency(
-                    totais.transitado
-                  )}</small>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- PLANO DE PAGAMENTOS - inicialmente ADJUDICADO -->
-        <div class="col-md-2">
-          <div class="card bg-secondary text-white h-100">
-            <div class="card-body py-2 px-2">
-              <div class="small">Adjudicado Global</div>
-
-              <div class="text-right font-weight-bold">
-                ${formatCurrency(totais.totalAdjudicado)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- FATURADO -->
-        <div class="col-md-2">
-          <div class="card bg-warning text-dark h-100">
-            <div class="card-body py-2 px-2">
-              <div class="small">Faturado Ajustado</div>
-
-              <div class="text-right font-weight-bold">
-                ${formatCurrency(totais.totalFaturado)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SALDO -->
-        <div class="col-md-2">
-          <div class="card bg-success text-white h-100">
-            <div class="card-body py-2 px-2">
-              <div class="small">Saldo Aajustado</div>
-
-              <div class="text-right font-weight-bold">
-                ${formatCurrency(saldoTitulo)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- BOTÕES -->
-        <div class="col-md-4 text-right">
-
+      <div class="balanco-wrapper mb-2">
+        <div class="table-responsive">
+          <table class="balanco-table" style="table-layout: fixed; min-width: 650px; font-size: 14px;">
+            <thead>
+              <tr class="balanco-titulo">
+                <th colspan="5" style="padding: 6px 12px;">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <span>CONTROLO ORÇAMENTAL | ${escapeHtml(String(ano))}</span>
+                    <div class="d-flex align-items-center">
           <button
             id="exportarPDF"
-            class="btn btn-danger btn-lg shadow-sm mr-2"
+            class="btn btn-danger btn-lg mr-2"
             title="Exportar PDF"
           >
             <i class="fa-solid fa-file-pdf"></i>
@@ -498,14 +375,39 @@ $(document).ready(function () {
 
           <button
             id="exportarExcel"
-            class="btn btn-success btn-lg shadow-sm"
+            class="btn btn-success btn-lg"
             title="Exportar Excel"
           >
             <i class="fa-solid fa-file-excel"></i>
           </button>
 
+                    </div>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                ${indicadores.map(([titulo, valor]) => `
+                  <td class="px-3 py-2" style="width: 20%;">
+                    <div class="text-center text-muted" style="font-size: 12px;">${titulo}</div>
+                    <div class="text-right font-weight-bold mt-1 ${valor < 0 ? 'valor-negativo' : ''}" style="font-size: 16px;">${formatCurrency(valor)}</div>
+                  </td>
+                `).join("")}
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="5" class="balanco-nota" style="font-size: 12px;">
+                  <div class="d-flex justify-content-between">
+                    <span>Orçamento original: <strong>${formatCurrency(totais.original)}</strong></span>
+                    <span>Transitado: <strong>${formatCurrency(totais.transitado)}</strong></span>
+                  </div>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-
       </div>
     `);
 
@@ -580,17 +482,6 @@ $(document).ready(function () {
   // ==========================================================
   // DATATABLE
   // ==========================================================
-  // Cabeçalhos da tabela principal (estrutura HTML existente).
-  $("#processosNested thead tr")
-    .last()
-    .find("th")
-    .eq(3)
-    .text("Adjudicado global");
-  $("#processosNested thead tr")
-    .last()
-    .find("th")
-    .eq(5)
-    .text("Saldo orçamental");
   table = $("#processosNested").DataTable({
     ajax: {
       url: "dados/orcamentoNested.php",
@@ -638,6 +529,12 @@ $(document).ready(function () {
         renderTitulo(rubrica, data);
 
         const saldoTitulo = renderKpis(data);
+        const somaBalanco = campo => data.reduce((total, linha) => total + formatNumero(linha[campo]), 0);
+        $("#totalBalancoAdjudicado").text(formatCurrency(somaBalanco("total_adjudicado_ano")));
+        $("#totalBalancoProgramado").text(formatCurrency(somaBalanco("total_programado")));
+        $("#totalBalancoOrcamento").text(formatCurrency(somaBalanco("total_orcamento")));
+        $("#totalBalancoFaturado").text(formatCurrency(somaBalanco("total_faturado")));
+        $("#totalBalancoSaldo").text(formatCurrency(saldoTitulo)).toggleClass("valor-negativo", saldoTitulo < 0);
 
         $("#notaRodape").text(
           `Total de processos: ${totalProcessos} | Saldo: ${formatCurrency(
@@ -659,16 +556,20 @@ $(document).ready(function () {
       },
     },
 
+    createdRow: function(row) { $(row).addClass("linha-documento"); },
     paging: false,
     searching: false,
     select: true,
-
+    info: false,
+    autoWidth: false,
     columnDefs: [{ className: "dt-head-center", targets: "_all" }],
     order: [[0, "asc"]],
     columns: [
-      { data: "orcamento_regime" },
+      { data: "orcamento_regime", className: "text-center", width: "1%" },
       {
         data: "orcamento_descritivo",
+        className: "text-left dt-body-left",
+        createdCell: function(td) { $(td).css("white-space", "normal"); },
         render: function (data, type, row) {
           const totalProcessosLinha = Array.isArray(row.processos)
             ? row.processos.length
@@ -681,32 +582,44 @@ $(document).ready(function () {
         },
       },
       {
-        data: "total_orcamento",
-        className: "dt-body-right",
-        render: $.fn.dataTable.render.number(".", ",", 2, ""),
+        data: "total_adjudicado_ano",
+        className: "dt-body-right text-right",
+        width: "115px",
+        render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
-        data: "total_adjudicado",
-        className: "dt-body-right",
-        render: $.fn.dataTable.render.number(".", ",", 2, ""),
+        data: "total_programado",
+        className: "dt-body-right text-right",
+        width: "115px",
+        render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
+      },
+      {
+        data: "total_orcamento",
+        className: "dt-body-right text-right",
+        width: "115px",
+        render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
         data: "total_faturado",
-        className: "dt-body-right",
-        render: $.fn.dataTable.render.number(".", ",", 2, ""),
+        className: "dt-body-right text-right",
+        width: "115px",
+        render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
         data: "saldo",
-        className: "dt-body-right",
-        render: $.fn.dataTable.render.number(".", ",", 2, ""),
+        className: "dt-body-right text-right col-pagar",
+        width: "115px",
+        createdCell: function(td, valor) { $(td).toggleClass("valor-negativo", formatNumero(valor) < 0); },
+        render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
         data: null,
-        className: "details-control dt-center align-middle",
+        className: "details-control text-center align-middle",
+        width: "1%",
         orderable: false,
-        defaultContent: `<button class="btn-detalhe"><i class="fa-plus"></i></button>`,
+        defaultContent: `<button class="btn btn-sm btn-outline-secondary"><i class="fa-plus"></i></button>`,
       },
-      { data: "orcamento_tipo", visible: false },
+
     ],
   });
 
@@ -873,8 +786,10 @@ $(document).ready(function () {
       orcamentos.reduce((t, o) => t + formatNumero(o[campo]), 0);
     return [
       ["Previsto original", soma("previsto_original")],
-      ["Encargos transitados", soma("faturado_transitado")],
+      ["Programado transitado", soma("programado_transitado")],
       ["Previsto ajustado", soma("total_orcamento")],
+      ["Adjudicado no ano", soma("total_adjudicado_ano")],
+      ["Programado anual", soma("total_programado")],
       ["Faturado anual", soma("total_faturado")],
       ["Saldo ajustado", soma("saldo")],
     ];
@@ -1257,7 +1172,7 @@ $(document).ready(function () {
       );
 
       const tituloProcesso = `${padm} — ${designacao}${
-        processo.plurianual ? ` (Origem: ${processo.ano_origem})` : ""
+        processo.plurianual ? ` (Plano desde: ${processo.pp_ano_inicial})` : ""
       }`;
 
       /*
@@ -1344,11 +1259,11 @@ $(document).ready(function () {
               styles: { halign: "right" },
             },
             {
-              content: "Faturado",
+              content: "Faturado acumulado",
               styles: { fontStyle: "bold", fillColor: [240, 240, 240] },
             },
             {
-              content: formatCurrency(totalFaturadoProcesso),
+              content: formatCurrency(processo.faturado_acumulado),
               styles: { halign: "right" },
             },
             {
@@ -1560,7 +1475,7 @@ $(document).ready(function () {
           "Saldo contratual acumulado",
           "",
           formatCurrency(
-            processos.reduce((t, p) => t + formatNumero(p.saldo_contratual), 0)
+            processos.reduce((t, p) => t + formatNumero(p.saldo), 0)
           ),
         ],
       ];
@@ -1643,7 +1558,7 @@ $(document).ready(function () {
           /*
            * Cabeçalho da secção por tipo.
            */
-          if (tiposOrdenados.length > 0 && data.row.index === 4) {
+          if (tiposOrdenados.length > 0 && data.row.index === linhasResumo.findIndex(linha => linha[0] === "Faturação por tipo")) {
             data.cell.styles.fillColor = [23, 162, 184];
             data.cell.styles.textColor = [255, 255, 255];
             data.cell.styles.fontStyle = "bold";
@@ -1771,6 +1686,9 @@ $(document).ready(function () {
         Processo: processo.processo_padm || processo.proces_check || "-",
         Designação: processo.processo_designacao || "-",
         "Ano de origem": processo.ano_origem,
+        "Ano inicial do plano": processo.pp_ano_inicial ?? "",
+        "Programado anual": formatNumero(processo.programado_ano),
+        "Origem do programado": processo.origem_programado,
         "Faturado acumulado": formatNumero(processo.faturado_acumulado),
         Regime: processo.processo_regime || "-",
         "Linha ORC.": processo.processo_LOR || "-",

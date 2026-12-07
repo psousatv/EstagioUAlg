@@ -125,19 +125,42 @@ try {
           AND o.orc_ano <= :anoCorrente
           AND ($sqlGrupo) = :orcTipo
           AND p.proces_report_valores = 1
-          AND (o.orc_ano = :anoOrigem OR EXISTS (SELECT 1 FROM factura fx WHERE fx.fact_proces_check = p.proces_check AND YEAR(fx.fact_data) = :anoExecucao AND fx.fact_tipo IN ('FTN','FTC','NC','IND')))
+          AND (o.orc_ano = :anoOrigem 
+          OR EXISTS (SELECT 1 FROM plano_pagamentos pp WHERE pp.pp_proces_check = p.proces_check AND pp.pp_ano = :anoPlano) 
+          OR EXISTS (SELECT 1 FROM factura fx WHERE fx.fact_proces_check = p.proces_check AND YEAR(fx.fact_data) = :anoExecucao 
+          AND fx.fact_tipo IN ('FTN','FTC','NC','IND','IVA')))
         ORDER BY p.proces_nome
     ";
 
     $stmtProcessos = $myConn->prepare($sqlProcessos);
     $stmtProcessos->execute([
         ':itemProcurado' => $itemProcurado,
-        ':anoOrigem' => $anoCorrente, ':anoExecucao' => $anoCorrente,
+        ':anoPlano' => $anoCorrente, ':anoOrigem' => $anoCorrente, ':anoExecucao' => $anoCorrente,
         ':anoCorrente'   => $anoCorrente,
         ':orcTipo'      => $orcTipo
     ]);
 
     $processos = $stmtProcessos->fetchAll(PDO::FETCH_ASSOC);
+
+    // Planos agregados por processo, sem multiplicar faturas.
+    $sqlPlanos = "SELECT pp.pp_proces_check,
+        COUNT(*) AS num_registos,
+        MIN(pp.pp_ano) AS pp_ano_inicial,
+        SUM(CASE WHEN pp.pp_ano = :anoPlano THEN COALESCE(pp.pp_valor_previsto,0) ELSE 0 END) AS previsto_ano
+        FROM plano_pagamentos pp
+        INNER JOIN processo p ON p.proces_check = pp.pp_proces_check
+        INNER JOIN orcamento o ON o.orc_check = p.proces_orc_check
+        WHERE o.orc_rubrica = :itemProcurado AND o.orc_ano <= :anoCorrente
+          AND ($sqlGrupo) = :orcTipo AND p.proces_report_valores = 1
+        GROUP BY pp.pp_proces_check";
+    $stmtPlanos = $myConn->prepare($sqlPlanos);
+    $stmtPlanos->execute([':anoPlano' => $anoCorrente, ':itemProcurado' => $itemProcurado,
+        ':anoCorrente' => $anoCorrente, ':orcTipo' => $orcTipo]);
+    $mapPlanos = [];
+    foreach ($stmtPlanos->fetchAll(PDO::FETCH_ASSOC) as $plano) {
+        $mapPlanos[$plano['pp_proces_check']] = $plano;
+    }
+
 
 
     // ==========================================================
@@ -196,7 +219,7 @@ try {
           AND o.orc_ano <= :anoCorrente
           AND ($sqlGrupo) = :orcTipo
           AND p.proces_report_valores = 1
-          AND f.fact_tipo IN ('FTN', 'FTC', 'NC', 'REF', 'IND')
+          AND f.fact_tipo IN ('FTN', 'FTC', 'NC', 'REF', 'IND', 'IVA')
           AND YEAR(f.fact_data) <= :anoFatura
         ORDER BY
             f.fact_proces_check,
@@ -278,7 +301,11 @@ try {
         }
         $pr['orc_check_ano'] = $destino;
         $pr['ano_analise'] = (int)$anoCorrente;
-        $pr['plurianual'] = (int)$pr['ano_origem'] < (int)$anoCorrente;
+        // Transitado apenas quando o plano tem registos de anos anteriores.
+        $anoInicialPlano = $mapPlanos[$pr['proces_check']]['pp_ano_inicial'] ?? null;
+        $pr['pp_ano_inicial'] = $anoInicialPlano !== null ? (int)$anoInicialPlano : null;
+        $pr['plurianual'] = $pr['pp_ano_inicial'] !== null
+            && $pr['pp_ano_inicial'] < (int)$anoCorrente;
     }
     unset($pr);
 
@@ -303,6 +330,13 @@ try {
         }
         $processo['faturado'] = $processo['faturado_ano'];
         $processo['faturado_transitado'] = $processo['plurianual'] ? $processo['faturado_ano'] : 0;
+        $processo['tem_plano_pagamentos'] = array_key_exists($procesCheck, $mapPlanos);
+        $processo['plano_pagamentos_ano'] = isset($mapPlanos[$procesCheck]) ? (float)$mapPlanos[$procesCheck]['previsto_ano'] : null;
+        $processo['programado_ano'] = $processo['tem_plano_pagamentos']
+            ? $processo['plano_pagamentos_ano']
+            : $processo['adjudicado'];
+        $processo['programado_transitado'] = $processo['plurianual'] ? $processo['programado_ano'] : 0;
+        $processo['origem_programado'] = $processo['tem_plano_pagamentos'] ? 'Plano de pagamentos' : 'Adjudicação';
         $processo['saldo_contratual'] = $processo['adjudicado'] - $processo['faturado_acumulado'];
         $processo['saldo'] = $processo['saldo_contratual'];
         if (!isset($mapProcessos[$orcCheck])) {
@@ -323,7 +357,10 @@ try {
             $mapProcessos[$orcCheck] ?? [];
         $orcamento['previsto_original'] = (float)$orcamento['orcamento_valor'];
         $orcamento['faturado_transitado'] = array_sum(array_column($orcamento['processos'], 'faturado_transitado'));
-        $orcamento['previsto_ajustado'] = $orcamento['previsto_original'] + $orcamento['faturado_transitado'];
+        $orcamento['programado_transitado'] = array_sum(array_column($orcamento['processos'], 'programado_transitado'));
+        $orcamento['previsto_ajustado'] = $orcamento['previsto_original'] + $orcamento['programado_transitado'];
+        $orcamento['total_programado'] = array_sum(array_column($orcamento['processos'], 'programado_ano'));
+        $orcamento['saldo_orcamental'] = $orcamento['previsto_ajustado'] - $orcamento['total_programado'];
         //$orcamento['saldo_orcamental'] = $orcamento['previsto_ajustado'] - $processo['faturado'];
 
     }

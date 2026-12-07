@@ -11202,3 +11202,42 @@ body {
   color: #6c757d;
   font-size: 11px;
 }
+
+
+/* ===== TABELAS FINANCEIRAS E NESTED REUTILIZÁVEIS ===== */
+.financeiro-wrapper { border:1px solid #d5dce4; border-radius:4px; overflow:hidden; font-size:14px; }
+.financeiro-wrapper .balanco-titulo { background:#173456; color:white; padding:16px 13px; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.financeiro-wrapper .balanco-grupo { background:#e2e8ef; color:#173456; text-align:center; padding:7px; font-size:11px; font-weight:600; letter-spacing:1px; }
+.financeiro-table { border-collapse:collapse !important; margin:0 !important; }
+.financeiro-table > thead > tr > th { background:#f0f3f6; color:#173456; border:1px solid #dce1e7; border-bottom:2px solid #a9bacb; padding:9px 10px; font-size:13px; }
+.financeiro-table > tbody > tr:not(.child) > td { border:1px solid #dce1e7; padding:7px 10px; vertical-align:middle; }
+.financeiro-table > tbody > tr > td.saldo-financeiro { background:#eaf0f6; color:#173456; font-weight:700; }
+.financeiro-table > tbody > tr > td.saldo-negativo { color:#b42318; }
+.financeiro-table > tfoot > tr > th { background:#e8eef4; color:#173456; border:1px solid #dce1e7; border-top:2px solid #a9bacb; padding:10px; }
+.financeiro-wrapper .balanco-nota { padding:8px 12px; background:#f7f9fb; }
+.financeiro-table > tbody > tr > td.details-control { text-align:center; }
+.financeiro-table > tbody > tr > td.details-control button { border:1px solid #a9bacb; background:white; color:#173456; border-radius:3px; padding:3px 9px; }
+/* Tipografia e largura uniforme das colunas financeiras */
+.financeiro-table > tbody > tr:not(.child) > td,
+.financeiro-table > tfoot > tr > th { font-size:14px; }
+.financeiro-table > thead > tr > th.col-valor,
+.financeiro-table > tbody > tr > td.col-valor {
+    width:16% !important;
+    min-width:130px;
+    white-space:nowrap;
+    box-sizing:border-box;
+}
+.financeiro-nested { font-size:13px !important; }
+.financeiro-nested > thead > tr > th,
+.financeiro-nested > tbody > tr > td { font-size:13px !important; }
+.financeiro-nested > thead > tr > th:nth-child(n+5):nth-child(-n+7),
+.financeiro-nested > tbody > tr.linha-processo > td:nth-child(n+5):nth-child(-n+7) {
+    width:15%;
+    min-width:125px;
+    white-space:nowrap;
+    box-sizing:border-box;
+}
+.financeiro-wrapper .card-body { overflow-x:auto; }
+.financeiro-table { width:100%; }
+
+.financeiro-table, .financeiro-nested { font-variant-numeric: tabular-nums; }

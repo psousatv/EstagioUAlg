@@ -28,6 +28,7 @@
 <link href="../../global/css/styles.css" rel="stylesheet" type="text/css">
 
 
+
 </head>
 
 <body>
@@ -64,28 +65,39 @@
       <!-- DataTables Nested -->
       <div class="row">
         <div class="col col-md-12">
-          <div class="card">
-            <div class="card-body">
-              <table id="processosNested" class="display" style="width:100%">
+          <div class="balanco-wrapper" id="balancoOrcamental">
+            <table class="balanco-table">
+              <thead>
+                <tr><th colspan="2" class="cabecalho-faturacao text-center">EXECUÇÃO ORÇAMENTAL</th></tr>
+              </thead>
+            </table>
+            <div class="card-body p-0">
+              <table id="processosNested" class="display balanco-table" style="font-size: 14px; width: 100%;">
                 <thead>
-                  <tr>
-                    <th>Regime</th>
-                    <th>Descritivo</th>
-                    <th>Orçamento</th>
-                    <th>Programado</th>
-                    <th>Faturado</th>
-                    <th>Saldo</th>
-                    <th>Detalhes</th>
+                  <tr class="cabecalho-colunas text-center" style="font-size: 13px;">
+                    <th class="text-center">Regime</th>
+                    <th class="text-center">Descritivo</th>
+                    <th class="text-center">Adjudicado<br>no Ano</th>
+                    <th class="text-center">Programado<br>no Ano</th>
+                    <th class="text-center">Orçamento</th>
+                    <th class="text-center">Faturado<br>no Ano</th>
+                    <th class="text-center">Saldo<br>Orçamental</th>
+                    <th class="text-center">Detalhes</th>
                   </tr>
                 </thead>
                 <tfoot>
-                  <tr>
-                    <td colspan="7" class="text-center">
-                      <span id="notaRodape" class="text-muted text-start">Adicionar Notas Aqui</span>
-                    </td>
+                  <tr class="total-geral">
+                    <th style="font-size: 14px;" colspan="2" class="text-right">TOTAL GERAL</th>
+                    <th style="font-size: 14px;" id="totalBalancoAdjudicado" class="text-right"></th>
+                    <th style="font-size: 14px;" id="totalBalancoProgramado" class="text-right"></th>
+                    <th style="font-size: 14px;" id="totalBalancoOrcamento" class="text-right"></th>
+                    <th style="font-size: 14px;" id="totalBalancoFaturado" class="text-right"></th>
+                    <th style="font-size: 14px;" id="totalBalancoSaldo" class="text-right"></th>
+                    <th style="font-size: 14px;"></th>
                   </tr>
                 </tfoot>
               </table>
+              <div id="notaRodape" class="balanco-nota text-muted"></div>
             </div>
           </div>
         </div>
@@ -120,6 +132,7 @@
 <!-- SheetJS (XLSX) -->
 <script src="../../vendors/pdf/xlsx.full.min.js"></script>
 
+<script src="../../global/js/formatadores.js"></script>
 <script src="js/orcamentoNested.js"></script>
 
 </body>
