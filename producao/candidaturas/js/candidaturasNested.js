@@ -2479,19 +2479,23 @@ function criarDocumentoReembolsosPDF(
       .sort(([tipoA], [tipoB]) => tipoA.localeCompare(tipoB, 'pt-PT'));
 
     // Os valores financeiros são apresentados na segunda coluna;
-    // a terceira coluna contém a percentagem face à linha anterior.
+    // a terceira coluna contém a percentagem face à linha anterior,
+    // exceto nas linhas Faturado e Elegível.
+
     const linhasResumo = [
-      ['Total Faturado', totalFaturadoGeral],
-      ['Total de Pedidos', totalPedidoGeral],
-      ['Total de Reembolsos', totalReembolsoGeral],
+      ['Faturado', totalFaturadoGeral],
+      ['Pedidos', totalPedidoGeral],
       ['Elegível', totalElegivelFaturadoGeral],
-      ['Fundo', totalFundoGeral]
+      ['Fundo', totalFundoGeral],
+      ['Reembolsos', totalReembolsoGeral]
     ];
 
     const bodyResumo = linhasResumo.map(([descricao, valor], indice) => [
       descricao,
       formatCurrency(valor),
-      indice === 0 ? '—' : calcularPercentagem(valor, linhasResumo[indice - 1][1])
+      (indice === 0 || indice === 2)
+        ? '—'
+        : calcularPercentagem(valor, linhasResumo[indice - 1][1])
     ]);
 
     const indiceOrfas = bodyResumo.length;
@@ -2656,11 +2660,11 @@ doc.autoTable({
     const ctx = canvas.getContext('2d');
   
     const indicadores = [
-        ['Total Faturado', totalFaturadoGeral],
-        ['Total de Pedidos', totalPedidoGeral],
-        ['Total de Reembolsos', totalReembolsoGeral],
+        ['Faturado', totalFaturadoGeral],
+        ['Pedidos', totalPedidoGeral],
         ['Elegível', totalElegivelFaturadoGeral],
-        ['Fundo', totalFundoGeral]
+        ['Fundo', totalFundoGeral],
+        ['Reembolsos', totalReembolsoGeral]
     ];
   
     const grafico = new Chart(ctx, {
