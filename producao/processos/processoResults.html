@@ -1,253 +1,340 @@
 <!DOCTYPE html>
 <html lang="pt-PT">
-<head>
-<meta charset="utf-8" />
-<meta http-equiv="X-UA-Compatible" content="IE=edge" />
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-<meta name="description" content="" />
-<meta name="author" content="" />
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <meta name="description" content="" />
+    <meta name="author" content="" />
 
-<title>Processo - Detalhes</title>
+    <title>Processo - Detalhes</title>
 
-<link
-  rel="icon"
-  type="image/png"
-  sizes="16x16"
-  href="../../templates/favicon.png"/>
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="../../templates/favicon.png"
+    />
 
-<!-- CSS -->
-<!-- Materials /*Cards de Teste 2 */ -->
-<link href="../../vendors/fonts/materialdesignicons.min.css" rel="stylesheet" type="text/css" />
-<!-- Bootstrap -->
-<link href="../../vendors/bootstrap/bootstrap.min.css" rel="stylesheet" type="text/css">
-<!-- Fontawesome -->
-<!--<link href="../../vendors/font-awesome/all.min.css" rel="stylesheet" type="text/css">-->
-<link href="../../vendors/fonts/all.min.css" rel="stylesheet" type="text/css">
-<!-- Datables -->
-<link href="../../vendors/datatables/datatables.min.css" rel="stylesheet" type="text/css">
+    <!-- CSS -->
+    <!-- Materials /*Cards de Teste 2 */ -->
+    <link
+      href="../../vendors/fonts/materialdesignicons.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <!-- Bootstrap -->
+    <link
+      href="../../vendors/bootstrap/bootstrap.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <!-- Fontawesome -->
+    <!--<link href="../../vendors/font-awesome/all.min.css" rel="stylesheet" type="text/css">-->
+    <link
+      href="../../vendors/fonts/all.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <!-- Datables -->
+    <link
+      href="../../vendors/datatables/datatables.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
 
-<link href="../../global/css/styles.css" rel="stylesheet" type="text/css">
-<!-- Milestones -->
-<link href="../../global/css/milestones.css" rel="stylesheet" type="text/css">
-<!-- Charts -->
-<script src="../../vendors/charts/chart.umd.min.js"></script>
+    <link href="../../global/css/styles.css" rel="stylesheet" type="text/css" />
+    <!-- Milestones -->
+    <link
+      href="../../global/css/milestones.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <!-- Charts -->
+    <script src="../../vendors/charts/chart.umd.min.js"></script>
+  </head>
 
-</head>
+  <body onload="processoSelected()">
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand navbar-dark bg-dark shadow-sm">
+      <a class="navbar-brand" href="../../index.html">Processo - Detalhes</a>
 
-<body onload="processoSelected()">
-  <!-- NAVBAR -->
-  <nav class="navbar navbar-expand navbar-dark bg-dark shadow-sm">
-    <a class="navbar-brand" href="../../index.html">Processo - Detalhes</a>
-
-    <div class="ml-auto d-flex align-items-center">
+      <div class="ml-auto d-flex align-items-center">
         <a class="btn btn-outline-light btn-sm mr-3" href="../../index.html">
-            <i class="fa fa-home"></i>
+          <i class="fa fa-home"></i>
         </a>
         <span class="text-white-50 small">Paulo Sousa © 2024</span>
-    </div>
-  </nav>
-
-  <div class="container-fluid mt-2">
-
-    <!-- Nome do Processo -->
-    <div class="row mt-2" >
-      <div class="col col-sm-12" id="processoSelected">
-        <strong>O nome do Processo é listado aqui...</strong>
       </div>
-    </div>
-  
-    <!-- Resumo,  Millestones e Exporta PDF -->
-    <div class="row mt-2 align-items-center border border-white rounded p-2" id="detailsWrapper">
+    </nav>
 
-      <!-- Esquerda -->
-      <div class="col-lg-2 col-md-2 text-left" id="lstResumoCCP">
+    <div class="container-fluid mt-2">
+      <!-- Nome do Processo -->
+      <div class="row mt-2">
+        <div class="col col-sm-12" id="processoSelected">
+          <strong>O nome do Processo é listado aqui...</strong>
+        </div>
+      </div>
+
+      <!-- Resumo,  Millestones e Exporta PDF -->
+      <div
+        class="row mt-2 align-items-center border border-white rounded p-2"
+        id="detailsWrapper"
+      >
+        <!-- Esquerda -->
+        <div class="col-lg-2 col-md-2 text-left" id="lstResumoCCP">
+          <strong class="small"> Resumo CCP ... </strong>
+        </div>
+
+        <!-- Centro -->
+        <div class="col-lg-8 col-md-8 mt-1 text-center" id="lstFasesProcesso">
           <strong class="small">
-              Resumo CCP ...
+            As fases de controle são listadas aqui ...
           </strong>
-      </div>
+        </div>
 
-
-      <!-- Centro -->
-      <div class="col-lg-8 col-md-8 mt-1 text-center" id="lstFasesProcesso">
-          <strong class="small">
-              As fases de controle são listadas aqui ...
-          </strong>
-      </div>
-
-
-      <!-- Direita -->
-      <div class="col-lg-2 col-md-2 text-right" id="lstExportaPDF">
-
-        <button type="button"
-                class="btn btn-primary btn-sm"
-                onclick="previewFases()">
+        <!-- Direita -->
+        <div class="col-lg-2 col-md-2 text-right" id="lstExportaPDF">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            onclick="previewFases()"
+          >
             <i class="fas fa-tv"></i>
-        </button>
+          </button>
 
-        <button type="button"
-                class="btn btn-danger btn-sm"
-                onclick="exportarFases()">
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            onclick="exportarFases()"
+          >
             <i class="fas fa-file-pdf"></i>
-        </button>
-
+          </button>
+        </div>
       </div>
 
-    </div>
-  
-    <!-- Card com Abas e Conteúdo -->
-    <div class="row mt-2">
-      <div class="col-lg-12">
-        <div class="card p-3">
-  
-          <!-- Navegação de Abas e Botões -->
-          <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
-            
-            <!-- Abas -->
-            <ul class="nav nav-pills" id="tabMenu" role="tablist">
-              <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="resumo-tab" data-bs-toggle="tab" data-bs-target="#resumo" type="button" role="tab" aria-controls="resumo" aria-selected="true">
-                  Resumo
-                </button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link" id="historico-tab" data-bs-toggle="tab" data-bs-target="#historico" type="button" role="tab" aria-controls="historico" aria-selected="false">
-                  Histórico
-                </button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link" id="financeiro-tab" data-bs-toggle="tab" data-bs-target="#financeiro" type="button" role="tab" aria-controls="financeiro" aria-selected="false">
-                  Financeiro
-                </button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link" id="faturas-tab" data-bs-toggle="tab" data-bs-target="#faturas" type="button" role="tab" aria-controls="faturas" aria-selected="false">
-                  Balanço
-                </button>
-              </li>
-            </ul>
-  
-            <!-- Botões de Ação -->
-            <div class="btn-group" role="group" aria-label="Ações">
-              <button class="btn btn-secondary" title="Abrir Pasta">
-                <i class="fa fa-folder-open"></i>
-              </button>
-              <button class="btn btn-success" onclick="redirectObras()" title="Ir para Obras">
-                <i class="fa fa-person-digging"></i>
-              </button>
-              <button class="btn btn-info" onclick="redirectOrcamento()" title="Orçamento">
-                <i class="fa fa-eur"></i>
-              </button>
-              <button class="btn btn-secondary" title="PDF">
-                <i class="fa fa-file-pdf"></i>
-              </button>
-              <button class="btn btn-secondary" title="Imprimir">
-                <i class="fa fa-print"></i>
-              </button>
-            </div>
-          </div>
-  
-          <!-- Conteúdo das Abas -->
-          <div class="tab-content border-top pt-3" id="tabContent">
-  
-            <!-- Aba Resumo -->
-            <div class="tab-pane fade show active" id="resumo" role="tabpanel" aria-labelledby="resumo-tab">
-              <div class="row">
-                <div class="col-md-8">
-                  <strong id="lstResumo">O resumo do processo é listado aqui...</strong>
-                </div>
-                <div class="col-md-4">
-                  <small id="lstRelacoes"><strong>Os processos relacionados são listados aqui...</strong></small>
-                </div>
-              </div>
-            </div>
-  
-            <!-- Aba Histórico -->
-            <div class="tab-pane fade" id="historico" role="tabpanel" aria-labelledby="historico-tab">
-              <div id="lstHistorico">
-                <strong>O histórico é listado aqui...</strong>
-              </div>
-            </div>
-  
-            <!-- Aba Financeiro -->
-            <div class="tab-pane fade" id="financeiro" role="tabpanel" aria-labelledby="financeiro-tab">
-              <!-- Linha: Cartões + Gráfico -->
-              <div class="row">
-                
-                <!-- Linha: Tabelas -->
-                <div class="col-lg-8 mb-4">
-                  <div id="tabelaPrevisto"></div>
-                  <div id="tabelaRealizado"></div>
-                </div>
-              
+      <!-- Card com Abas e Conteúdo -->
+      <div class="row mt-2">
+        <div class="col-lg-12">
+          <div class="card p-3">
+            <!-- Navegação de Abas e Botões -->
+            <div
+              class="d-flex align-items-center justify-content-between flex-wrap mb-3"
+            >
+              <!-- Abas -->
+              <ul class="nav nav-pills" id="tabMenu" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link active"
+                    id="resumo-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#resumo"
+                    type="button"
+                    role="tab"
+                    aria-controls="resumo"
+                    aria-selected="true"
+                  >
+                    Resumo
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="historico-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#historico"
+                    type="button"
+                    role="tab"
+                    aria-controls="historico"
+                    aria-selected="false"
+                  >
+                    Histórico
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="financeiro-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#financeiro"
+                    type="button"
+                    role="tab"
+                    aria-controls="financeiro"
+                    aria-selected="false"
+                  >
+                    Financeiro
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    class="nav-link"
+                    id="faturas-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#faturas"
+                    type="button"
+                    role="tab"
+                    aria-controls="faturas"
+                    aria-selected="false"
+                  >
+                    Balanço
+                  </button>
+                </li>
+              </ul>
 
-                <!-- Coluna: Gráfico da obra -->
-                <div class="col-lg-4">
-                  <canvas id="lstObraGrafico" ></canvas>
-                </div>
+              <!-- Botões de Ação -->
+              <div class="btn-group" role="group" aria-label="Ações">
+                <button class="btn btn-secondary" title="Abrir Pasta">
+                  <i class="fa fa-folder-open"></i>
+                </button>
+                <button
+                  class="btn btn-success"
+                  onclick="redirectObras()"
+                  title="Ir para Obras"
+                >
+                  <i class="fa fa-person-digging"></i>
+                </button>
+                <button
+                  class="btn btn-info"
+                  onclick="redirectOrcamento()"
+                  title="Orçamento"
+                >
+                  <i class="fa fa-eur"></i>
+                </button>
+                <button class="btn btn-secondary" title="PDF">
+                  <i class="fa fa-file-pdf"></i>
+                </button>
+                <button class="btn btn-secondary" title="Imprimir">
+                  <i class="fa fa-print"></i>
+                </button>
               </div>
-              
-              <div class="row">
-                <!-- Coluna: Cartões -->
-                <div class="col col-lg-12">
-                  <!-- Grau de Execução (centralizado) -->
-                  <div class="row justify-content-center mt-2" id="cartaoGrauExecucao">
-                    <strong>Grau de Execução</strong>
+            </div>
+
+            <!-- Conteúdo das Abas -->
+            <div class="tab-content border-top pt-3" id="tabContent">
+              <!-- Aba Resumo -->
+              <div
+                class="tab-pane fade show active"
+                id="resumo"
+                role="tabpanel"
+                aria-labelledby="resumo-tab"
+              >
+                <div class="row">
+                  <div class="col-md-8">
+                    <strong id="lstResumo"
+                      >O resumo do processo é listado aqui...</strong
+                    >
                   </div>
-                  <!-- Cartões ponto de situação -->
-                  <div class="row mt-2" id="lstObraCartoes">
-                    <strong>Cartões ponto de situação Auto a Auto vs Plano Pagamentos Previsto.</strong>
+                  <div class="col-md-4">
+                    <small id="lstRelacoes"
+                      ><strong
+                        >Os processos relacionados são listados aqui...</strong
+                      ></small
+                    >
                   </div>
                 </div>
-            </div>
-              
+              </div>
 
-            </div>
-
-  
-            <!-- Aba Faturas -->
-            <div class="tab-pane fade" id="faturas" role="tabpanel" aria-labelledby="faturas-tab">
-              <div class="row">
-                <div class="col-md-12">
-                  <div id="lstFaturas"><strong>As faturas são listadas aqui...</strong></div>
+              <!-- Aba Histórico -->
+              <div
+                class="tab-pane fade"
+                id="historico"
+                role="tabpanel"
+                aria-labelledby="historico-tab"
+              >
+                <div id="lstHistorico">
+                  <strong>O histórico é listado aqui...</strong>
                 </div>
-                <!--
+              </div>
+
+              <!-- Aba Financeiro -->
+              <div
+                class="tab-pane fade"
+                id="financeiro"
+                role="tabpanel"
+                aria-labelledby="financeiro-tab"
+              >
+                <!-- Linha: Cartões + Gráfico -->
+                <div class="row">
+                  <!-- Linha: Tabelas -->
+                  <div class="col-lg-8 mb-4">
+                    <div id="tabelaPrevisto"></div>
+                    <div id="tabelaRealizado"></div>
+                  </div>
+
+                  <!-- Coluna: Gráfico da obra -->
+                  <div class="col-lg-4">
+                    <canvas id="lstObraGrafico"></canvas>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <!-- Coluna: Cartões -->
+                  <div class="col col-lg-12">
+                    <!-- Grau de Execução (centralizado) -->
+                    <div
+                      class="row justify-content-center mt-2"
+                      id="cartaoGrauExecucao"
+                    >
+                      <strong>Grau de Execução</strong>
+                    </div>
+                    <!-- Cartões ponto de situação -->
+                    <div class="row mt-2" id="lstObraCartoes">
+                      <strong
+                        >Cartões ponto de situação Auto a Auto vs Plano
+                        Pagamentos Previsto.</strong
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Aba Faturas -->
+              <div
+                class="tab-pane fade"
+                id="faturas"
+                role="tabpanel"
+                aria-labelledby="faturas-tab"
+              >
+                <div class="row">
+                  <div class="col-md-12">
+                    <div id="lstFaturas">
+                      <strong>As faturas são listadas aqui...</strong>
+                    </div>
+                  </div>
+                  <!--
                 <div class="col-md-4">
                   <div id="lstGarantias"><strong>Os valores cativos são listados aqui...</strong></div>
                 </div>
-                -->
+                --></div>
               </div>
             </div>
-  
-          </div> <!-- /tab-content -->
-  
-        </div> <!-- /card -->
+            <!-- /tab-content -->
+          </div>
+          <!-- /card -->
+        </div>
       </div>
     </div>
-  
-  </div>
-  
 
     <!-- JQuery - Deve Ser incluido antes do Global -->
     <script src="../../vendors/jquery/jquery.js"></script>
     <!-- Global -->
     <script src="../../global/js/scripts.js"></script>
-  <!-- Bootstrap -->
-  <script src="../../vendors/bootstrap/bootstrap.bundle.min.js"></script>
-  <!-- PopOver -->
-  <script src="../../global/js/popover.js"></script>
-  <!-- Fontawesome -->
-  <script src="../../vendors/fonts/all.min.js"></script>
-  <!-- Datatables -->
-  <script src="../../vendors/datatables/datatables.min.js"></script>
-   <!-- jsPDF autoTable -->
-   <script src="../../vendors/pdf/jspdf.umd.min.js"></script>
-   <script src="../../vendors/pdf/jspdf.plugin.autotable.min.js"></script>
+    <!-- Bootstrap -->
+    <script src="../../vendors/bootstrap/bootstrap.bundle.min.js"></script>
+    <!-- PopOver -->
+    <script src="../../global/js/popover.js"></script>
+    <!-- Fontawesome -->
+    <script src="../../vendors/fonts/all.min.js"></script>
+    <!-- Datatables -->
+    <script src="../../vendors/datatables/datatables.min.js"></script>
+    <!-- jsPDF autoTable -->
+    <script src="../../vendors/pdf/jspdf.umd.min.js"></script>
+    <script src="../../vendors/pdf/jspdf.plugin.autotable.min.js"></script>
 
-  <script src="js/processoResults.js"></script>
-  <!--script src="../comum/js/funcoes.js"></script-->
-  <script src="../comum/js/processoFinanceiro.js"></script>
-  
-</body>
-
+    <script src="js/processoResults.js"></script>
+    <!--script src="../gerais/js/funcoes.js"></script-->
+    <script src="../gerais/js/processoFinanceiro.js"></script>
+  </body>
 </html>
-

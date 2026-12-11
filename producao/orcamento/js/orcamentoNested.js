@@ -362,7 +362,7 @@ $(document).ready(function () {
     const indicadores = [
       ["Orçamento", totais.totalOrcamento],
       ["Adjudicado", totais.totalAdjudicado],
-      ["Programado", totais.totalProgramado],
+      ["Comprometido", totais.totalProgramado],
       ["Faturado", totais.totalFaturado],
       ["Saldo", totais.saldo]
     ];
@@ -542,9 +542,9 @@ $(document).ready(function () {
 
         const saldoTitulo = renderKpis(data);
         const somaBalanco = campo => data.reduce((total, linha) => total + formatNumero(linha[campo]), 0);
+        $("#totalBalancoOrcamento").text(formatCurrency(somaBalanco("total_orcamento")));
         $("#totalBalancoAdjudicado").text(formatCurrency(somaBalanco("total_adjudicado_ano")));
         $("#totalBalancoProgramado").text(formatCurrency(somaBalanco("total_programado")));
-        $("#totalBalancoOrcamento").text(formatCurrency(somaBalanco("total_orcamento")));
         $("#totalBalancoFaturado").text(formatCurrency(somaBalanco("total_faturado")));
         $("#totalBalancoSaldo").text(formatCurrency(saldoTitulo)).toggleClass("valor-negativo", saldoTitulo < 0);
 
@@ -594,25 +594,25 @@ $(document).ready(function () {
         },
       },
       {
-        data: "total_adjudicado_ano",
+        data: "total_orcamento", /*Valores do Orçamento*/
         className: "dt-body-right text-right",
         width: "115px",
         render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
-        data: "total_programado",
+        data: "total_adjudicado_ano",/*Valores do historico de (9, 14 e 15) Processos*/
         className: "dt-body-right text-right",
         width: "115px",
         render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
-        data: "total_orcamento",
+        data: "total_programado", /*Valores do Planos de Pagamento*/
         className: "dt-body-right text-right",
         width: "115px",
         render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
       },
       {
-        data: "total_faturado",
+        data: "total_faturado", /*Valores de Faturas*/
         className: "dt-body-right text-right",
         width: "115px",
         render: function(data, type) { return type === "display" ? formatCurrency(data) : formatNumero(data); },
@@ -798,10 +798,10 @@ $(document).ready(function () {
       orcamentos.reduce((t, o) => t + formatNumero(o[campo]), 0);
     return [
       ["Previsto original", soma("previsto_original")],
-      ["Programado transitado", soma("programado_transitado")],
+      ["Comprometido transitado", soma("programado_transitado")],
       ["Previsto ajustado", soma("total_orcamento")],
       ["Adjudicado no ano", soma("total_adjudicado_ano")],
-      ["Programado anual", soma("total_programado")],
+      ["Comprometido anual", soma("total_programado")],
       ["Faturado anual", soma("total_faturado")],
       ["Saldo ajustado", soma("saldo")],
     ];
@@ -1699,8 +1699,8 @@ $(document).ready(function () {
         Designação: processo.processo_designacao || "-",
         "Ano de origem": processo.ano_origem,
         "Ano inicial do plano": processo.pp_ano_inicial ?? "",
-        "Programado anual": formatNumero(processo.programado_ano),
-        "Origem do programado": processo.origem_programado,
+        "Comprometido anual": formatNumero(processo.programado_ano),
+        "Origem do Comprometido": processo.origem_programado,
         "Faturado acumulado": formatNumero(processo.faturado_acumulado),
         Regime: processo.processo_regime || "-",
         "Linha ORC.": processo.processo_LOR || "-",

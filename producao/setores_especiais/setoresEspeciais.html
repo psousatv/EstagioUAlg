@@ -1,46 +1,67 @@
 <!DOCTYPE html>
 <html lang="pt-PT">
-<head>
+  <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
     <meta name="description" content="" />
     <meta name="author" content="" />
 
     <title>Setores Especiais</title>
 
-    <link rel="icon" type="image/png" sizes="16x16" href="../../templates/favicon.png" />
-    <link href="../../vendors/fonts/materialdesignicons.min.css" rel="stylesheet" type="text/css" />
-    <link href="../../vendors/bootstrap/bootstrap.min.css" rel="stylesheet" type="text/css">
-    <link href="../../vendors/fonts/all.min.css" rel="stylesheet" type="text/css">
-    <link href="../../vendors/datatables/datatables.min.css" rel="stylesheet" type="text/css">
-    <link href="../../global/css/styles.css" rel="stylesheet" type="text/css">
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="../../templates/favicon.png"
+    />
+    <link
+      href="../../vendors/fonts/materialdesignicons.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="../../vendors/bootstrap/bootstrap.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="../../vendors/fonts/all.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="../../vendors/datatables/datatables.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link href="../../global/css/styles.css" rel="stylesheet" type="text/css" />
+  </head>
 
-</head>
-
-<body onload="anoDefault()">
-
+  <body onload="anoDefault()">
     <!-- NAVBAR -->
-  <nav class="navbar navbar-expand navbar-dark bg-dark shadow-sm">
-    <a class="navbar-brand" href="../../index.html">Setores Especiais</a>
+    <nav class="navbar navbar-expand navbar-dark bg-dark shadow-sm">
+      <a class="navbar-brand" href="../../index.html">Setores Especiais</a>
 
-    <div class="ml-auto d-flex align-items-center">
+      <div class="ml-auto d-flex align-items-center">
         <a class="btn btn-outline-light btn-sm mr-3" href="../../index.html">
-            <i class="fa fa-home"></i>
+          <i class="fa fa-home"></i>
         </a>
         <span class="text-white-50 small">Paulo Sousa © 2024</span>
-    </div>
-  </nav>
+      </div>
+    </nav>
 
     <div id="layoutSidenav_content">
-        <div class="container-fluid">
-            <div class="row mb-4">
-                <div class="col-12" id="anoCorrente">
-                    
-                    <h1 class="mt-1"></h1>
-                    <div class="card">
-                    <h1 class="mt-1"></h1>
-                        <!--
+      <div class="container-fluid">
+        <div class="row mb-4">
+          <div class="col-12" id="anoCorrente">
+            <h1 class="mt-1"></h1>
+            <div class="card">
+              <h1 class="mt-1"></h1>
+              <!--
                         <div class="card-header">
                             <div class="btn btn-info text-white text-left">
                                 <form onsubmit="return false;">
@@ -52,58 +73,81 @@
                             </div>
                         </div>
                         -->
-                        
-                        <!--div class="card-body"-->
-                            <div class="col col-12" id="titulo">
-                                <b>Plano Anual de Obras, Investimentos e Aquisição</b>
-                            </div>
-                            <h1 class="mt-1"></h1>
-                            <div class="col col-12" id="listaDetalhes">
-                                <b>Lista os pormnores dos processos incluídos em Setores Especiais</b>
-                            </div>
-                        <!--/div-->
-                    </div>
-                </div>
+
+              <!--div class="card-body"-->
+              <div class="col col-12" id="titulo">
+                <b>Plano Anual de Obras, Investimentos e Aquisição</b>
+              </div>
+              <h1 class="mt-1"></h1>
+              <div class="col col-12" id="listaDetalhes">
+                <b
+                  >Lista os pormnores dos processos incluídos em Setores
+                  Especiais</b
+                >
+              </div>
+              <!--/div-->
             </div>
+          </div>
         </div>
+      </div>
     </div>
 
     <!-- Modal para exibir os detalhes do processo -->
-    <div class="modal fade" id="modalDetalhes" tabindex="-1" role="dialog" aria-labelledby="modalDetalhesLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalDetalhesLabel">Detalhes dos Processos Associados</h5>
-                    <button type="button" class="btn-close" aria-label="Fechar" onclick="fecharModal()">
-                        <!--span aria-hidden="false">&times;</span-->
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <table class="table table-bordered small" id="processosDetalhes">
-                        <thead>
-                            <tr class="text-center">
-                                <th>Tipo de Contrato</th>
-                                <th>Regime</th>
-                                <th>Processo Administrativo</th>
-                                <th>Designação</th>
-                                <th>Valor Máximo</th>
-                                <th>Valor Adudicado</th>
-                                <th>Valores Faturados</th>
-                                <th>Detalhes</th>
-                            </tr>
-                        </thead>
-                        <tbody id="processosBody">
-                            <!-- Detalhes dos processos vão aqui -->
-                        </tbody>
-                    </table>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="fecharModal()">Fechar</button>
-                </div>
-            </div>
+    <div
+      class="modal fade"
+      id="modalDetalhes"
+      tabindex="-1"
+      role="dialog"
+      aria-labelledby="modalDetalhesLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalDetalhesLabel">
+              Detalhes dos Processos Associados
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              aria-label="Fechar"
+              onclick="fecharModal()"
+            >
+              <!--span aria-hidden="false">&times;</span-->
+            </button>
+          </div>
+          <div class="modal-body">
+            <table class="table table-bordered small" id="processosDetalhes">
+              <thead>
+                <tr class="text-center">
+                  <th>Tipo de Contrato</th>
+                  <th>Regime</th>
+                  <th>Processo Administrativo</th>
+                  <th>Designação</th>
+                  <th>Valor Máximo</th>
+                  <th>Valor Adudicado</th>
+                  <th>Valores Faturados</th>
+                  <th>Detalhes</th>
+                </tr>
+              </thead>
+              <tbody id="processosBody">
+                <!-- Detalhes dos processos vão aqui -->
+              </tbody>
+            </table>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+              onclick="fecharModal()"
+            >
+              Fechar
+            </button>
+          </div>
         </div>
+      </div>
     </div>
-
 
     <script src="../../vendors/jquery/jquery.js"></script>
     <script src="../../global/js/scripts.js"></script>
@@ -111,14 +155,13 @@
     <script src="../../vendors/fonts/all.min.js"></script>
     <script src="../../vendors/datatables/datatables.min.js"></script>
     <script src="../../vendors/charts/chart.umd.min.js"></script>
-    
+
     <!-- SheetJS (XLSX) -->
     <script src="../../vendors/pdf/xlsx.full.min.js"></script>
 
     <script src="js/setoresEspeciais.js"></script>
     <!--
-    <script src="../comum/funcoes.js" defer></script>~
+    <script src="../gerais/funcoes.js" defer></script>~
     -->
-
-</body>
+  </body>
 </html>
