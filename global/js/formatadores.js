@@ -75,7 +75,7 @@ function formatNumero(valor) {
     number: formatNumero,
     currency: formatCurrency,
     date: formatDate,
-    percentage: formatPercentage,
+    percentage: formatPercentagem,
     expediente: formatExpediente,
     escapeHtml: escapeHtml
   });

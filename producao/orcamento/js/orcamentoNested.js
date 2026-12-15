@@ -218,7 +218,7 @@ $(document).ready(function () {
     const totalFaturas = faturasOrdenadas.reduce(
       (total, fatura) =>
         total +
-        (fatura.fact_tipo === "REF" ? 0 : formatNumero(fatura.fact_valor)),
+        (fatura.fact_tipo === "REF" ? 0 : formatNumero(fatura.fact_valor) + formatNumero(fatura.fact_iva)),
       0
     );
 
@@ -241,9 +241,10 @@ $(document).ready(function () {
                 <th>Auto</th>
                 <th>Data do auto</th>
                 <th>Data da fatura</th>
-                <th>N.º da fatura</th>              
-                <th class="text-right">IVA</th>
+                <th>N.º da fatura</th>
                 <th class="text-right">Valor</th>
+                <th class="text-right">IVA</th>
+                <th class="text-right">Total</th>
               </tr>
             </thead>
 
@@ -264,10 +265,9 @@ $(document).ready(function () {
           <td>${formatDate(fatura.fact_auto_data)}</td>
           <td>${formatDate(fatura.fact_data)}</td>
           <td>${escapeHtml(fatura.fact_num || "")}</td>
+          <td class="text-right font-weight-bold">${formatCurrency(fatura.fact_valor)}</td>
           <td class="text-right">${formatCurrency(fatura.fact_iva)}</td>
-          <td class="text-right font-weight-bold">${formatCurrency(
-            fatura.fact_valor
-          )}</td>
+          <td class="text-right">${formatCurrency(formatNumero(fatura.fact_valor)+formatNumero(fatura.fact_iva))}</td>
         </tr>
       `;
     });
@@ -276,7 +276,7 @@ $(document).ready(function () {
             </tbody>
             <tfoot>
               <tr>
-                <th colspan="8" class="text-right">Total faturado</th>
+                <th colspan="9" class="text-right">Total faturado</th>
                 <th class="text-right">${formatCurrency(totalFaturas)}</th>
               </tr>
             </tfoot>
@@ -1366,8 +1366,9 @@ $(document).ready(function () {
         formatExpediente(fatura.fact_expediente) || "-",
         fatura.fact_auto_num || "-",
         formatDate(fatura.fact_auto_data) || "-",
-        formatNumero(fatura.fact_iva) || "-",
         formatNumero(fatura.fact_valor),
+        formatNumero(fatura.fact_iva) || "-",
+        formatNumero(fatura.fact_valor) + formatNumero(fatura.fact_iva),
       ]);
 
       doc.autoTable({
@@ -1381,8 +1382,9 @@ $(document).ready(function () {
             "Expediente",
             "Auto",
             "Data do auto",
-            "IVA",
             "Valor",
+            "IVA",
+            "Total",
           ],
         ],
 
@@ -1414,16 +1416,17 @@ $(document).ready(function () {
         columnStyles: {
           0: { cellWidth: 42 }, // Entidade
           1: { cellWidth: 18, halign: "center" }, // Data
-          2: { cellWidth: 28 }, // Fatura
-          3: { cellWidth: 26 }, // Expediente
+          2: { cellWidth: 20 }, // Fatura
+          3: { cellWidth: 20 }, // Expediente
           4: { cellWidth: 16, halign: "center" }, // Auto
           5: { cellWidth: 20, halign: "center" }, // Data Auto
-          6: { cellWidth: 20, halign: "right" }, // IVA
-          7: { cellWidth: 20, halign: "right" }, // Valor
+          6: { cellWidth: 20, halign: "right" }, // Valor
+          7: { cellWidth: 20, halign: "right" }, // IVA
+          8: { cellWidth: 20, halign: "right" }, // Total
         },
 
         didParseCell(data) {
-          if (data.section === "body" && [6, 7].includes(data.column.index)) {
+          if (data.section === "body" && [6, 7, 8].includes(data.column.index)) {
             data.cell.text = [formatCurrency(data.cell.raw)];
           }
         },
