@@ -1,4 +1,3 @@
-
 <?php
 // ------------------------------------------------------
 // LIGAÇÃO À BASE DE DADOS
@@ -488,7 +487,7 @@ echo "
         &nbsp; | &nbsp;
 
         <strong>Financiamento:</strong>
-        Fundo 60% / Privado 40%
+        Taxa da candidatura associada
 
         &nbsp; | &nbsp;
 

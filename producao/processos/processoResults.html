@@ -184,29 +184,18 @@
               </ul>
 
               <!-- Botões de Ação -->
-              <div class="btn-group" role="group" aria-label="Ações">
-                <button class="btn btn-secondary" title="Abrir Pasta">
-                  <i class="fa fa-folder-open"></i>
-                </button>
-                <button
-                  class="btn btn-success"
-                  onclick="redirectObras()"
-                  title="Ir para Obras"
-                >
+              <div class="btn-group" role="group" aria-label="Ações do processo">
+                <button class="btn btn-success" onclick="redirectObras()" title="Ir para Obras">
                   <i class="fa fa-person-digging"></i>
                 </button>
-                <button
-                  class="btn btn-info"
-                  onclick="redirectOrcamento()"
-                  title="Orçamento"
-                >
+                <button class="btn btn-info" onclick="redirectOrcamento()" title="Orçamento">
                   <i class="fa fa-eur"></i>
                 </button>
-                <button class="btn btn-secondary" title="PDF">
+                <button id="btnProcessoPDF" type="button" class="btn btn-secondary" title="Relatório de Faturação" onclick="imprimeRelatorio()" disabled>
                   <i class="fa fa-file-pdf"></i>
                 </button>
-                <button class="btn btn-secondary" title="Imprimir">
-                  <i class="fa fa-print"></i>
+                <button id="btnFinanceiroPDF" type="button" class="btn btn-secondary" title="Relatório de Planeamento Financeiro" onclick="gerarRelatorioProcesso()" disabled>
+                  <i class="fas fa-chart-line"></i>
                 </button>
               </div>
             </div>
@@ -255,39 +244,7 @@
                 role="tabpanel"
                 aria-labelledby="financeiro-tab"
               >
-                <!-- Linha: Cartões + Gráfico -->
-                <div class="row">
-                  <!-- Linha: Tabelas -->
-                  <div class="col-lg-8 mb-4">
-                    <div id="tabelaPrevisto"></div>
-                    <div id="tabelaRealizado"></div>
-                  </div>
-
-                  <!-- Coluna: Gráfico da obra -->
-                  <div class="col-lg-4">
-                    <canvas id="lstObraGrafico"></canvas>
-                  </div>
-                </div>
-
-                <div class="row">
-                  <!-- Coluna: Cartões -->
-                  <div class="col col-lg-12">
-                    <!-- Grau de Execução (centralizado) -->
-                    <div
-                      class="row justify-content-center mt-2"
-                      id="cartaoGrauExecucao"
-                    >
-                      <strong>Grau de Execução</strong>
-                    </div>
-                    <!-- Cartões ponto de situação -->
-                    <div class="row mt-2" id="lstObraCartoes">
-                      <strong
-                        >Cartões ponto de situação Auto a Auto vs Plano
-                        Pagamentos Previsto.</strong
-                      >
-                    </div>
-                  </div>
-                </div>
+                <div id="lstFinanceiro"></div>
               </div>
 
               <!-- Aba Faturas -->
@@ -335,6 +292,9 @@
 
     <script src="js/processoResults.js"></script>
     <!--script src="../gerais/js/funcoes.js"></script-->
-    <script src="../gerais/js/processoFinanceiro.js"></script>
+    <script src="../../global/js/formatadores.js"></script>
+    <script src="../gerais/js/planeamentoFinanceiro.js"></script>
+    <script src="../gerais/js/planeamentoFinanceiroRelatorio.js"></script>
+    <script src="js/processoRelatorios.js"></script>
   </body>
 </html>

@@ -32,7 +32,7 @@
 
 </head>
 
-<body onload="avisos()">
+<body>
   <!-- NAVBAR -->
   <nav class="navbar navbar-expand navbar-dark bg-dark shadow-sm">
     <a class="navbar-brand" href="../../index.html">Processos</a>
@@ -51,113 +51,7 @@
 
     <div class="container-fluid">
 
-      <!-- Título  - EM CONSTRUÇÃO -->
-      <!--
-      <div class="row mb-3">
-        <div class="col">
-            <h3 class="mb-0 text-white">Processo
-                <small class="text-white-50 ml-2">| Entidade, designação ou Encomenda a Fornecedor</small>
-            </h3>
-        </div>
-
-        <div id="lstErros" class="alert alert-danger" style="display:none"></div>
-
-    </div>
-    -->
-    <!-- Pesquisa - EM CONSTRUÇÃO -->
-    <!--
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <div class="input-group shadow-sm">
-                <div class="input-group-prepend">
-                    <span class="input-group-text">
-                        <i class="fa fa-search"></i>
-                    </span>
-                </div>
-
-                <input id="txtPesquisa"
-                    type="text"
-                    class="form-control"
-                    placeholder="Pesquisar por entidade, designação ou ECF...">
-
-                <div class="input-group-append">
-                    <button id="btnLimpar"
-                        class="btn btn-outline-warning">
-                        Limpar
-                    </button>
-                </div>
-            
-            </div>
-        </div>
-    </div>
-    -->
-
-      <section>
-        <div class="row">
-          <div class="col col-md-12">
-            <div class="card" id="searchWrapper">
-              <div class="card-header bg-primary text-white">Pesquisa de Processos</a></div>
-              <div class="car-body">
-                <div class="row">
-                  <div class="col col-sm-3">
-                    <form id="searchForm">
-                      
-                        <label>Processo</label>
-                        <input
-                        class="form-control"
-                        type="text"
-                        placeholder="Digite qualquer parte do nome do Processo ..."
-                        aria-label="Search1" aria-describedby="basic-addon1"
-                        id="nomeProcesso"
-                        autofocus
-                        oninput="procuraNomeProcesso(this.value)">
-            
-                        <h1 class="mt-2"></h1>
-
-                        <label>Fornecedor</label>
-                        <input
-                        class="form-control"
-                        type="text"
-                        placeholder="Digite qualquer parte do nome do Fornecedor ..."
-                        aria-label="Search2" aria-describedby="basic-addon2"
-                        id="nomeFornecedor"
-                        oninput="procuraNomeFornecedor(this.value)">
-
-                        <h1 class="mt-2"></h1>
-
-                        <label>Encomenda a Fornecedor [ECF]</label>
-                        <input
-                        class="form-control"
-                        type="text"
-                        placeholder="Digite o número da Encomenda"
-                        aria-label="Search3" aria-describedby="basic-addon2"
-                        id="encomendaFornecedor"
-                        oninput="procuraEncomendaFornecedor(this.value)">
-
-                        <h1 class="mt-2"></h1>
-                      
-                    </form>
-                  </div>
-                
-                  <div class="col col-sm-9">
-                    <div class="row d-flex justify-content-center" id="showResultsForm">
-                      <a><img src="../../global/imagens/search1.webp" alt="Foto 1" style="width: 200px; height: 200px;"></a>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      
-      <h1 class="mt-2"></h1>
-
-      <section>
-        <div class="row col-md-12 col-lg-12" id="Avisos"></div>
-      </section>
-    
+<section class="card p-3"><h5>Pesquisa de Processos</h5><label for="txtPesquisa">Processo, fornecedor, NIF, processo administrativo ou ECF</label><div class="input-group mb-3"><input id="txtPesquisa" class="form-control" type="search" autofocus autocomplete="off" placeholder="Pesquisar…"><button id="btnLimpar" class="btn btn-outline-secondary" type="button">Limpar</button></div><div id="showResultsForm" aria-live="polite">Introduza pelo menos três caracteres.</div></section>
     </div>
   </div>
 
@@ -175,10 +69,10 @@
 <!-- Charts -->
 <script src="../../vendors/charts/chart.umd.min.js"></script>
 
+<script src="../../global/js/formatadores.js"></script>
 <script src="js/processosSearch.js"></script>
 
 
 </body>
 
 </html>
-

@@ -1,6 +1,30 @@
 @charset "UTF-8";
 
+/*
+ * ÍNDICE — FASE 1 (ordem original preservada)
+ * 01 — Base e personalizações iniciais
+ * 02 — Tipografia e normalização
+ * 03 — Grelha e containers
+ * 04 — Tabelas
+ * 05 — Formulários e restantes componentes/utilitários herdados
+ * 06 — Layout e navegação da aplicação
+ * 07 — Cartões e componentes adicionais
+ * 08 — Separadores e iframe
+ * 09 — Dashboard
+ * 10 — Vistorias
+ * 11 — Cartões de candidaturas e indicadores
+ * 12 — Orçamento
+ * 13 — Dashboard financeiro
+ * 14 — Balanço contabilístico
+ * 15 — Tabelas financeiras e nested
+ * 16 — Obras — mapas hierárquicos
+ * 17 — Obras — resumo e prazos
+ * 18 — Responsividade do módulo Obras
+ */
 
+
+
+/* ===== 01 — Base e personalizações iniciais ===== */
 /* Imagem de fundo das páginas */
 body {
   background-image: url('../imagens/bgPages.jpg');
@@ -28,6 +52,8 @@ hr {
   overflow: visible;
 }
 
+
+/* ===== 02 — Tipografia e normalização ===== */
 h1, h2, h3, h4, h5, h6 {
   margin-top: 0;
   margin-bottom: 0.5rem;
@@ -497,6 +523,8 @@ pre code {
   overflow-y: scroll;
 }
 
+
+/* ===== 03 — Grelha e containers ===== */
 .container {
   width: 100%;
   padding-right: 0.75rem;
@@ -1550,6 +1578,8 @@ pre code {
     margin-left: 91.6666666667%;
   }
 }
+
+/* ===== 04 — Tabelas ===== */
 .table {
   width: 100%;
   margin-bottom: 1rem;
@@ -1882,6 +1912,8 @@ pre code {
   border: 0;
 }
 
+
+/* ===== 05 — Formulários e restantes componentes/utilitários herdados ===== */
 .form-control {
   display: block;
   width: 100%;
@@ -9839,6 +9871,8 @@ body {
   height: 100%;
 }
 
+/* ===== 06 — Layout e navegação da aplicação ===== */
+
 .container,
 .container-fluid,
 .container-sm,
@@ -10083,6 +10117,8 @@ body {
 }
 
 
+
+/* ===== 07 — Cartões e componentes adicionais ===== */
 /* Colored Cards */
 .card-box {
   position: relative;
@@ -10336,6 +10372,8 @@ body {
     margin-bottom: -1px; }
 
 
+
+/* ===== 08 — Separadores e iframe ===== */
 /* Style the tab */
 .tab {
   overflow: hidden;
@@ -10389,6 +10427,8 @@ body {
 }
 
 
+
+/* ===== 09 — Dashboard ===== */
 /*=====================================================
     DASHBOARD
 ======================================================*/
@@ -10415,6 +10455,8 @@ body {
 
 }
 
+
+/* ===== 10 — Vistorias ===== */
 /*=====================================================
   CARTÕES DAS VISTORIAS
 ======================================================*/
@@ -10560,6 +10602,8 @@ body {
 
 }
 
+
+/* ===== 11 — Cartões de candidaturas e indicadores ===== */
 /* ===== Cartão principal ===== */
 .cartao-card {
     border: 0;
@@ -10918,6 +10962,8 @@ body {
     }
 }
 
+
+/* ===== 12 — Orçamento ===== */
 /* Cartões do orçamento */
 #cartoesInvestimentos .cartao-card,
 #cartoesGastos .cartao-card,
@@ -10937,6 +10983,8 @@ body {
 }
 
 
+
+/* ===== 13 — Dashboard financeiro ===== */
 /* ======================================================
    DASHBOARD FINANCEIRO - CARTÕES KPI
 ====================================================== */
@@ -11049,6 +11097,8 @@ body {
   }
 }
 
+
+/* ===== 14 — Balanço contabilístico ===== */
 /* ESTILOS - BALANÇO CONTABILÍSTICO */ 
 .balanco-wrapper {
   background: #ffffff;
@@ -11204,6 +11254,8 @@ body {
 }
 
 
+
+/* ===== 15 — Tabelas financeiras e nested ===== */
 /* ===== TABELAS FINANCEIRAS E NESTED REUTILIZÁVEIS ===== */
 .financeiro-wrapper { border:1px solid #d5dce4; border-radius:4px; overflow:hidden; font-size:14px; }
 .financeiro-wrapper .balanco-titulo { background:#173456; color:white; padding:16px 13px; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -11241,3 +11293,176 @@ body {
 .financeiro-table { width:100%; }
 
 .financeiro-table, .financeiro-nested { font-variant-numeric: tabular-nums; }
+
+
+
+/* ===== 16 — Obras — mapas hierárquicos ===== */
+/* Mapa de Trabalhos*/
+.obras-mapa { font-size:12px; }
+.obras-mapa-scroll { overflow:auto; max-height:70vh; }
+.obras-mapa table { min-width:850px; border-collapse:separate; border-spacing:0; color:inherit; }
+.obras-mapa th,.obras-mapa td { vertical-align:middle; padding:6px 8px; border-bottom:1px solid rgba(128,128,128,.2); }
+.obras-mapa th:nth-child(n+3),.obras-mapa td:nth-child(n+3) { text-align:right; white-space:nowrap; }
+.obras-mapa th:nth-child(2) { width:48%; }
+.obras-mapa thead th { position:sticky; top:0; z-index:2; background:#e9ecef; color:#263442; }
+.obras-mapa .obras-grupo { font-weight:600; background:rgba(110,130,150,.12); }
+.obras-mapa .obras-nivel-0 { background:rgba(110,130,150,.24); }
+.obras-mapa .obras-nivel-1 { background:rgba(110,130,150,.17); }
+.obras-mapa .obras-toggle { border:0; background:transparent; color:inherit; cursor:pointer; padding:0 6px 0 0; }
+.obras-mapa tfoot { font-weight:700; background:rgba(110,130,150,.24); }
+body.dark-mode .obras-mapa thead th,[data-theme="dark"] .obras-mapa thead th { background:#303840; color:#eee; }
+
+/* ===== 17 — Obras — resumo e prazos ===== */
+.obras-resumo-banner {background:#24496c;color:#fff;border-radius:6px;padding:12px 16px;gap:12px;font-size:12px;}
+.obras-resumo-ident {min-width:0;overflow-wrap:anywhere;}
+.obras-resumo-meta {opacity:.85;margin-bottom:4px;}
+.obras-resumo-titulo {font-size:16px;font-weight:600;line-height:1.4;}
+.obras-resumo {font-size:12px;color:inherit;}
+.obras-resumo-kpi {text-align:center;padding:14px 8px;justify-content:center;min-height:96px;border-top:3px solid #4779a5;}
+.obras-resumo-kpi strong {font-size:17px;font-weight:600;margin-top:5px;overflow-wrap:anywhere;}
+.obras-resumo-kpi small {opacity:.75;margin-top:3px;}
+.obras-resumo-painel {padding:16px;}
+.obras-resumo-painel h6 {font-size:13px;font-weight:600;border-bottom:1px solid rgba(128,128,128,.25);padding-bottom:10px;margin-bottom:12px;}
+.obras-resumo-painel dl {margin:0;}
+.obras-resumo-campo {display:grid;grid-template-columns:minmax(100px,38%) minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.13);}
+.obras-resumo-campo:last-child {border-bottom:0;}
+.obras-resumo-campo dt {font-weight:500;opacity:.8;}
+.obras-resumo-campo dd {margin:0;overflow-wrap:anywhere;white-space:pre-wrap;}
+.obras-resumo-empresa {font-size:15px;font-weight:600;margin-bottom:10px;overflow-wrap:anywhere;}
+.obras-resumo-tempo {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;text-align:center;padding:10px 0;}
+.obras-resumo-marco {
+  display: grid;
+  grid-template-rows: minmax(3em, auto) 12px auto;
+  justify-items: center;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.obras-resumo-marco i {width:12px;height:12px;border-radius:50%;background:#4779a5;position:relative;z-index:1;}
+.obras-resumo-marco:not(:last-child) i::after {content:none;}
+.obras-resumo-marco:not(:last-child)::after {content:'';position:absolute;top:calc(3em + 13px);left:50%;width:100%;height:2px;background:#8795a5;}
+.obras-resumo-marco span {line-height:1.5;}
+.obras-resumo-marco strong {font-size:13px;}
+.obras-resumo-marco-vazio i {background:#9ca3af;}
+.obras-resumo-marco-vazio strong {opacity:.65;}
+/* Obras — Valores / Autos de Medição */
+.obras-autos-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.obras-autos-kpi,.obras-autos-total { --obras-auto-cor:#4779a5; border-top:3px solid var(--obras-auto-cor); padding:10px; font-size:12px; min-width:0; }
+.obras-autos-positivo { --obras-auto-cor:#25864b; }
+.obras-autos-negativo { --obras-auto-cor:#c43c3c; }
+.obras-autos-neutro { --obras-auto-cor:#9ca3af; }
+.obras-autos-titulo { text-align:center; font-weight:600; margin-bottom:8px; }
+.obras-autos-linha { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; padding:3px 0; }
+.obras-autos-linha b { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.obras-autos-desvio { color:var(--obras-auto-cor); }
+.obras-autos-percentagem { text-align:center; font-weight:600; }
+.obras-autos-total-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; text-align:center; }
+.obras-autos-total-grid b { display:block; font-size:15px; overflow-wrap:anywhere; }
+body.dark-mode .obras-autos-positivo,[data-theme="dark"] .obras-autos-positivo { --obras-auto-cor:#65c88a; }
+body.dark-mode .obras-autos-negativo,[data-theme="dark"] .obras-autos-negativo { --obras-auto-cor:#ff8585; }
+
+/* ===== 18 — Planeamento Financeiro Partilhado ===== */
+/* KPI financeiros globais */
+.pf-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.pf-kpi {
+  min-width: 0;
+  padding: 12px;
+  text-align: center;
+  border-top: 3px solid #4779a5;
+}
+
+.pf-kpi span {
+  display: block;
+  font-size: 12px;
+  text-align: center;
+}
+
+.pf-kpi b {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Simulação de reprogramação */
+.pf-kpis:has(> label) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Gráfico financeiro */
+.pf-chart {
+  height: 280px;
+  position: relative;
+  margin: 12px 0;
+}
+
+/* Seletor de versões */
+.pf-versao {
+  width: auto;
+  max-width: 100%;
+}
+
+/* Tabela mensal e autos */
+.pf-meses,
+.pf-autos {
+  font-size: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pf-autos {
+  display: block;
+}
+
+.pf-autos > .obras-autos-grid,
+.pf-autos > .obras-autos-total {
+  width: 100%;
+}
+
+/* Total acumulado dos autos */
+.obras-autos-total {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 10px;
+}
+
+
+/* ===== 19 — Responsividade — Obras e Financeiro ===== */
+
+@media (max-width: 1199.98px) {
+
+  .obras-autos-grid,
+  .pf-kpis,
+  .pf-kpis:has(> label) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+
+  .obras-autos-grid,
+  .obras-autos-total-grid,
+  .pf-kpis,
+  .pf-kpis:has(> label) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 399.98px) {
+
+  .obras-autos-grid,
+  .pf-kpis,
+  .pf-kpis:has(> label) {
+      grid-template-columns: 1fr;
+  }
+}
