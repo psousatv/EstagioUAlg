@@ -32,7 +32,7 @@ echo  '
                 <i class="fa fa-refresh fa-lg"></i>
             </button>
 
-            <a href="processosSearch.html"
+            <a href="processosDashboard.html"
                class="btn btn-warning mr-1" 
                style="padding: 6px 14px;"
                title="Pesquisar">

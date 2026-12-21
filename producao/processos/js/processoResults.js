@@ -14,7 +14,8 @@ function carregar(nome,id) {
 function processoSelected(){
     if(!/^[1-9]\d*$/.test(processoCodigo||'')){document.getElementById('processoSelected').textContent='Processo inválido';return;}
     pedidos.clear(); window.PlaneamentoFinanceiro?.invalidar();
-    [['processoTitulo','processoSelected'],['processoResumo','lstResumo'],['processoResumoCCP','lstResumoCCP'],['processoMilestones','lstFasesProcesso'],['processoRelacoes','lstRelacoes']].forEach(a=>carregar(...a));
+    carregarCabecalhoProcesso();
+    [['processoResumo','lstResumo'],['processoResumoCCP','lstResumoCCP'],['processoMilestones','lstFasesProcesso'],['processoRelacoes','lstRelacoes']].forEach(a=>carregar(...a));
     const buttons=[...document.querySelectorAll('#tabMenu button')];
     buttons.forEach(b=>{
         const id=b.getAttribute('data-bs-target').slice(1);
@@ -32,7 +33,7 @@ function processoSelected(){
 }
 function redirectProcesso(codigo){location.href='processoResults.html?'+new URLSearchParams({codigoProcesso:codigo});}
 function redirectObras(){location.href='../obras/obraResults.html?'+new URLSearchParams({codigoProcesso:processoCodigo});}
-function redirectHome(){location.href='processosSearch.html';}
+function redirectHome(){location.href='processosDashboard.html';}
 function atualizarBotaoPDF(aba){
     const faturacao=document.getElementById('btnProcessoPDF');
     const financeiro=document.getElementById('btnFinanceiroPDF');
@@ -54,3 +55,18 @@ function gerarRelatorioProcesso(){
 }
 function redirectInformacoesCPV(){alert('Consulta CPV ainda não implementada.');}
 async function Financeiro(codigo){const host=document.getElementById('lstFinanceiro');if(!window.PlaneamentoFinanceiro){host.textContent='Componente financeiro indisponível';return;} await PlaneamentoFinanceiro.mostrar(host,codigo);}
+
+function carregarCabecalhoProcesso() {
+    const dados = ProcessoHeader.obter(processoCodigo) || {
+        proces_check: processoCodigo, proces_padm: '',
+        proces_nome: 'Identificação indisponível — selecione o processo no Dashboard'
+    };
+    ProcessoHeader.render('processoSelected', dados, {
+        pesquisar: true, imprimir: true,
+        onPesquisar: () => redirectHome(),
+        onImprimir: d => {
+            if (typeof imprimeRelatorio === 'function') imprimeRelatorio(Number(d.proces_check));
+            else alert('Relatório indisponível.');
+        }
+    });
+}
