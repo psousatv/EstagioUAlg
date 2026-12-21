@@ -77,7 +77,7 @@
             controller = new AbortController();
             try {
                 const params = new URLSearchParams({q,estado:filter});
-                const r = await fetch('dados/processosSearch.php?' + params,{signal:controller.signal, cache:'no-store'});
+                const r = await fetch('dados/processosDashboard.php?' + params,{signal:controller.signal, cache:'no-store'});
                 const j = await r.json();
                 if (!r.ok || !j.success) throw new Error(j.message || 'Erro na pesquisa.');
                 if (n !== seq) return;
