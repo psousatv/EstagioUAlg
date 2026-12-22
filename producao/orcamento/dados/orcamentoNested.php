@@ -1,6 +1,6 @@
 <?php
 
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -135,7 +135,9 @@ try {
     $stmtProcessos = $myConn->prepare($sqlProcessos);
     $stmtProcessos->execute([
         ':itemProcurado' => $itemProcurado,
-        ':anoPlano' => $anoCorrente, ':anoOrigem' => $anoCorrente, ':anoExecucao' => $anoCorrente,
+        ':anoPlano' => $anoCorrente,
+        ':anoOrigem' => $anoCorrente,
+        ':anoExecucao' => $anoCorrente,
         ':anoCorrente'   => $anoCorrente,
         ':orcTipo'      => $orcTipo
     ]);
@@ -154,8 +156,12 @@ try {
           AND ($sqlGrupo) = :orcTipo AND p.proces_report_valores = 1
         GROUP BY pp.pp_proces_check";
     $stmtPlanos = $myConn->prepare($sqlPlanos);
-    $stmtPlanos->execute([':anoPlano' => $anoCorrente, ':itemProcurado' => $itemProcurado,
-        ':anoCorrente' => $anoCorrente, ':orcTipo' => $orcTipo]);
+    $stmtPlanos->execute([
+        ':anoPlano' => $anoCorrente,
+        ':itemProcurado' => $itemProcurado,
+        ':anoCorrente' => $anoCorrente,
+        ':orcTipo' => $orcTipo
+    ]);
     $mapPlanos = [];
     foreach ($stmtPlanos->fetchAll(PDO::FETCH_ASSOC) as $plano) {
         $mapPlanos[$plano['pp_proces_check']] = $plano;
@@ -289,8 +295,10 @@ try {
             if (!isset($sinteticos[$destino])) {
                 $sinteticos[$destino] = true;
                 $orcamentos[] = [
-                    'orc_check' => $destino, 'orc_rubrica' => $pr['rubrica_origem'],
-                    'orcamento_tipo' => $pr['tipo_origem'], 'orcamento_regime' => $pr['regime_origem'],
+                    'orc_check' => $destino,
+                    'orc_rubrica' => $pr['rubrica_origem'],
+                    'orcamento_tipo' => $pr['tipo_origem'],
+                    'orcamento_regime' => $pr['regime_origem'],
                     'orcamento_valor' => 0,
                     'orcamento_ano' => $anoCorrente,
                     'orcamento_grupo' => $pr['grupo_origem'],
@@ -376,7 +384,6 @@ try {
         "rubrica" => $rubrica,
         "data"    => $orcamentos
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-
 } catch (PDOException $e) {
     http_response_code(500);
 

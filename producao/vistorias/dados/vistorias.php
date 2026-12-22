@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $sqlVistorias = "SELECT
 				ent_nome AS entidade,

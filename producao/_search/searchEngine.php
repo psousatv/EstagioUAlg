@@ -1,17 +1,18 @@
 <?php
-include "../../global/config/dbConn.php";
+include "../../global/config/mysqlConnect.php";
 
-function gerarTabelaProcessos(array $data): void {
+function gerarTabelaProcessos(array $data): void
+{
     echo '
         <div class="col-sm-12 col-lg-12">
             <div class="card col-sm-12">
                 <table class="table table-responsive table-striped">';
     foreach ($data as $row) {
         echo '
-                    <tr class="small" onclick="redirectProcesso('.$row["proces_check"].')">
-                        <td>'.$row["proces_nome"].'</td>
-                        <td class="text-primary">'.$row["ent_nif"].'</td>
-                        <td>'.$row["ent_nome"].'</td>
+                    <tr class="small" onclick="redirectProcesso(' . $row["proces_check"] . ')">
+                        <td>' . $row["proces_nome"] . '</td>
+                        <td class="text-primary">' . $row["ent_nif"] . '</td>
+                        <td>' . $row["ent_nome"] . '</td>
                     </tr>';
     }
     echo '
@@ -37,7 +38,6 @@ if ($nomeProcesso) {
     $stmt = $myConn->prepare($query);
     $stmt->execute([':valor' => "%$nomeProcesso%"]);
     gerarTabelaProcessos($stmt->fetchAll(PDO::FETCH_ASSOC));
-
 } elseif ($nomeFornecedor) {
     $query = "SELECT proces_check, proces_padm, proces_nome, ent_nome, ent_nif
               FROM processo
@@ -48,7 +48,6 @@ if ($nomeProcesso) {
     $stmt = $myConn->prepare($query);
     $stmt->execute([':valor' => "%$nomeFornecedor%"]);
     gerarTabelaProcessos($stmt->fetchAll(PDO::FETCH_ASSOC));
-
 } elseif ($encomendaFornecedor) {
     $query = "SELECT proces_check, proces_padm, proces_nome, ent_nome, ent_nif
               FROM processo

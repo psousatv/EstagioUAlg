@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $itemProcurado = $_GET['itemProcurado'];
 $pathImagens = "../../global/imagens/";
@@ -12,13 +12,13 @@ $sqlCandidaturas = "SELECT
                     cs.candsub_max_elegivel as max_elegivel
                     FROM candidaturas_submetidas cs
                     LEFT JOIN candidaturas_avisos ca ON ca.cand_aviso = cs.candsub_aviso
-                    WHERE cs.candsub_codigo LIKE '%".$itemProcurado."%'";
+                    WHERE cs.candsub_codigo LIKE '%" . $itemProcurado . "%'";
 
 $stmt = $myConn->query($sqlCandidaturas);
 $Candidaturas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Logotipo da Candidatura
-foreach($Candidaturas as $key) {
+foreach ($Candidaturas as $key) {
   $logoCandidatura[] = $key["logotipo"];
 };
 
@@ -38,7 +38,7 @@ $sqlProcessosCandidatura = "SELECT *,
                             fact_finan_pp LIKE 'PP%') AS reembolsado
                             FROM processo
                             INNER JOIN departamento ON dep_cod = proces_departamento
-                            WHERE proces_cand LIKE '%".$itemProcurado."%'
+                            WHERE proces_cand LIKE '%" . $itemProcurado . "%'
                             AND proces_report_valores = 1
                             ORDER BY proces_estado_nome ASC";
 
@@ -65,8 +65,8 @@ $totalAprovado = array_sum(array_column($Candidaturas, "max_elegivel"));
 $numProcessosAprovados = count($processosCandidatura); // Quantidade de Ações Aprovadas
 
 // Quantidade de Processos adjudicados
-foreach($processosCandidatura as $key) {
-  if($key["proces_val_adjudicacoes"] > 0){
+foreach ($processosCandidatura as $key) {
+  if ($key["proces_val_adjudicacoes"] > 0) {
     $numProcessosAdjudicados += 1; //count($key["proces_check"]);
   }
 };
@@ -80,13 +80,13 @@ echo '
     <div class="d-flex align-items-center justify-content-between">
       <table class="table table-responsive table-striped">
         <tr>
-          <td class="bg-primary text-white">Ações Aprovadas ('.$numProcessosAprovados.')</td> 
-          <td class="bg-primary text-white">'.number_format($totalAprovado, 2, ",", ".").'€</td>
-          <td class="bg-secondary text-white">Adjudicados ('.$numProcessosAdjudicados.')</td>
-          <td class="bg-secondary text-white">'.number_format($totalAdjudicado, 2, ",", ".").'€</td>
+          <td class="bg-primary text-white">Ações Aprovadas (' . $numProcessosAprovados . ')</td> 
+          <td class="bg-primary text-white">' . number_format($totalAprovado, 2, ",", ".") . '€</td>
+          <td class="bg-secondary text-white">Adjudicados (' . $numProcessosAdjudicados . ')</td>
+          <td class="bg-secondary text-white">' . number_format($totalAdjudicado, 2, ",", ".") . '€</td>
         </tr>
       </table>
-      <img src="'.$logo.'" alt="2030" width="200" height="50">
+      <img src="' . $logo . '" alt="2030" width="200" height="50">
     </div>
   <h1 class="mt-2"></h1>
     <div class="col col-md-12">
@@ -101,36 +101,36 @@ echo '
           <th>Pedido</th>
           <th>Reembolsado</th>
         </tr>';
-  foreach($processosCandidatura as $row) {
+foreach ($processosCandidatura as $row) {
   echo '
-        <tr onclick="redirectProcesso('.$row["proces_check"].')">
-          <td class="bg-primary text-white">'.$row["proces_estado_nome"].'</td>
-          <td>'.$row["proces_nome"].'</td>';
-          if($row["proces_val_faturacao"] == 0){
-            echo '<td class="bg-primary text-white text-right">'.number_format($row["proces_val_max"], 2, ",", ".").'€</td>';
-            echo '<td class="bg-secondary text-white text-right">'.number_format($row["proces_val_adjudicacoes"], 2, ",", ".").'€</td>';
-            echo '<td colspan="3"></td>';
-          } else {
-            echo '<td class="bg-primary text-white text-right">'.number_format($row["proces_val_max"], 2, ",", ".").'€</td>';
-            echo '<td class="bg-secondary text-white text-right">'.number_format($row["proces_val_adjudicacoes"], 2, ",", ".").'€</td>';
-            echo '<td class="bg-primary text-white text-right">'.number_format($row["faturado"], 2, ",", ".").'€</td>';
-            echo '<td class="table-warning small">facturas</td>';
-            echo '<td class="bg-primary text-white text-right">'.number_format($row["reembolsado"], 2, ",", ".").'€</td>';
-            foreach($valoresCandidatura as $valores ){
-              if($valores["processo"] == $row["proces_check"]){
-                echo '<tr class="table table-sm table-info">';
-                echo '<td colspan="2"></td>';
-                echo '<td>'.$valores["expediente"].'</td>';
-                echo '<td>'.$valores["registo"].'</td>';
-                echo '<td>'.$valores["numero"].'</td>';
-                echo '<td class="text-right">'.number_format($valores["valor1"], 2, ",", ".").'€</td>';
-                echo '<td class="text-right">'.number_format($valores["valor2"], 2, ",", ".").'€</td>';
-                echo '</tr>';
-                }
-            }
-          }
-    };
-  echo '
+        <tr onclick="redirectProcesso(' . $row["proces_check"] . ')">
+          <td class="bg-primary text-white">' . $row["proces_estado_nome"] . '</td>
+          <td>' . $row["proces_nome"] . '</td>';
+  if ($row["proces_val_faturacao"] == 0) {
+    echo '<td class="bg-primary text-white text-right">' . number_format($row["proces_val_max"], 2, ",", ".") . '€</td>';
+    echo '<td class="bg-secondary text-white text-right">' . number_format($row["proces_val_adjudicacoes"], 2, ",", ".") . '€</td>';
+    echo '<td colspan="3"></td>';
+  } else {
+    echo '<td class="bg-primary text-white text-right">' . number_format($row["proces_val_max"], 2, ",", ".") . '€</td>';
+    echo '<td class="bg-secondary text-white text-right">' . number_format($row["proces_val_adjudicacoes"], 2, ",", ".") . '€</td>';
+    echo '<td class="bg-primary text-white text-right">' . number_format($row["faturado"], 2, ",", ".") . '€</td>';
+    echo '<td class="table-warning small">facturas</td>';
+    echo '<td class="bg-primary text-white text-right">' . number_format($row["reembolsado"], 2, ",", ".") . '€</td>';
+    foreach ($valoresCandidatura as $valores) {
+      if ($valores["processo"] == $row["proces_check"]) {
+        echo '<tr class="table table-sm table-info">';
+        echo '<td colspan="2"></td>';
+        echo '<td>' . $valores["expediente"] . '</td>';
+        echo '<td>' . $valores["registo"] . '</td>';
+        echo '<td>' . $valores["numero"] . '</td>';
+        echo '<td class="text-right">' . number_format($valores["valor1"], 2, ",", ".") . '€</td>';
+        echo '<td class="text-right">' . number_format($valores["valor2"], 2, ",", ".") . '€</td>';
+        echo '</tr>';
+      }
+    }
+  }
+};
+echo '
         </tr>
         </table>
       </div>
@@ -138,4 +138,3 @@ echo '
   </div>
 </div>
 ';
-

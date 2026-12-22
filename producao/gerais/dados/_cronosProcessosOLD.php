@@ -6,7 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 try {
 
-    include "../../../global/config/dbConn.php";
+    include "../../../global/config/mysqlConnect.php";
 
     if (!isset($myConn)) {
         throw new Exception("Ligação PDO não encontrada.");
@@ -40,13 +40,12 @@ try {
 
     $stmt = $myConn->prepare($sql);
 
-    $stmt->execute(['reporta' => '1'] );
+    $stmt->execute(['reporta' => '1']);
 
     $processos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     echo json_encode($processos);
     exit;
-
 } catch (Throwable $e) {
 
     http_response_code(500);

@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $logo = "../../global/imagens/LogotipoTVerde.jpg";
 
@@ -57,14 +57,13 @@ $totalFaturado = array_sum(array_column($orcamentoList, "total_faturado"));
 echo '
   <table class="table table-responsive table-striped">
     <tr>
-      <td class="bg-primary text-white">Items no Orçamento <span class="badge bg-secondary">('.$rows.')</span></td>
-      <td class="bg-primary text-white">'.number_format($totalPrevisto, 2, ",", ".").'€</td>
+      <td class="bg-primary text-white">Items no Orçamento <span class="badge bg-secondary">(' . $rows . ')</span></td>
+      <td class="bg-primary text-white">' . number_format($totalPrevisto, 2, ",", ".") . '€</td>
       <td class="bg-secondary text-white">Processos Adjudicados</td>
-      <td class="bg-secondary text-white">'.number_format($totalAdjudicado, 2, ",", ".").'€</td>  
+      <td class="bg-secondary text-white">' . number_format($totalAdjudicado, 2, ",", ".") . '€</td>  
       <td class="bg-success text-white">Valor Faturado</td>
-      <td class="bg-success text-white">'.number_format($totalFaturado, 2, ",", ".").'€</td>
+      <td class="bg-success text-white">' . number_format($totalFaturado, 2, ",", ".") . '€</td>
       <td class="bg-info text-white">Saldo</td>
-      <td class="bg-info text-white">'.number_format($totalPrevisto-$totalAdjudicado, 2, ",", ".").'€</td>
+      <td class="bg-info text-white">' . number_format($totalPrevisto - $totalAdjudicado, 2, ",", ".") . '€</td>
     </tr>
   </table>';
-

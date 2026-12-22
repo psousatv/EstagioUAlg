@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $orcamentoItem = $_GET['orcamentoItem'];
 
@@ -22,7 +22,7 @@ $sqlProcessosItemRubrica = "SELECT
                           FROM processo_orcamento
                           LEFT JOIN processo ON proces_check = po_proces_check
                           LEFT JOIN departamento ON dep_cod = proces_departamento
-                          WHERE po_orc_rub_cod = '".$orcamentoItem."'
+                          WHERE po_orc_rub_cod = '" . $orcamentoItem . "'
                           AND proces_report_valores = 1 AND po_orc_ano=YEAR(NOW())
                           ORDER BY dep_sigla, proces_nome ASC";
 
@@ -48,14 +48,14 @@ $sqlTotaisItemRubrica = "SELECT
                         FROM processo
                         WHERE proces_check = po_proces_check) AS adjudicado
                         FROM processo_orcamento
-                        WHERE po_orc_rub_cod = '".$orcamentoItem."'
+                        WHERE po_orc_rub_cod = '" . $orcamentoItem . "'
                         AND po_orc_ano=YEAR(NOW())";
 
 $stmt = $myConn->query($sqlTotaisItemRubrica);
 $totaisItemRubrica = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
-foreach($totaisItemRubrica as $key) {
+foreach ($totaisItemRubrica as $key) {
   $totalItemRubrica[] = $key["previsto"];
   $totalItemRubrica[] = $key["adjudicado"];
   //$logoOrcamento[] = $key["proces_path_imagens"];
@@ -68,13 +68,13 @@ echo '
     <div class="d-flex align-items-center justify-content-between">
       <table class="table table-responsive table-striped">
         <tr>
-          <td class="bg-primary text-white">Processos Previstos ('.$rows.')</td>
-          <td class="bg-primary text-white">'.number_format($totalItemRubrica[0], 2, ",", ".").'€</td>
-          <td class="bg-secondary text-white">Processos Adjudicados ('.$rows.')</td>
-          <td class="bg-secondary text-white">'.number_format($totalItemRubrica[1], 2, ",", ".").'€</td>
+          <td class="bg-primary text-white">Processos Previstos (' . $rows . ')</td>
+          <td class="bg-primary text-white">' . number_format($totalItemRubrica[0], 2, ",", ".") . '€</td>
+          <td class="bg-secondary text-white">Processos Adjudicados (' . $rows . ')</td>
+          <td class="bg-secondary text-white">' . number_format($totalItemRubrica[1], 2, ",", ".") . '€</td>
         </tr>
       </table>
-      <img src="'.$logo.'" alt="2030" width="200" height="50">
+      <img src="' . $logo . '" alt="2030" width="200" height="50">
     </div>
     <h1 class="mt-2"></h1>
     <div class="col col-md-12">
@@ -89,29 +89,28 @@ echo '
             <th>Adjudicado</th>
             <th>Faturado</th>
           </tr>';
-          foreach($processosItemRubrica as $row) {
-          echo '<tr onclick="redirectProcesso('.$row["proces_check"].')">
-                  <td class=" bg-primary text-white">'.$row["proces_estado_nome"].'</td>
-                  <td class=" bg-secondary text-white">'.$row["departamento"].'</td>
-                  <td class=" bg-info text-white">'.$row["proces_padm"].'</td>
-                  <td>'.$row["proces_nome"].'</td>';
-                  if($row["faturado"] == 0){
-            echo '
-                  <td class="bg-primary text-white text-right">'.number_format($row["previsto"], 2, ",", ".").'€</td>
-                  <td class="bg-secondary text-white text-right">'.number_format($row["adjudicado"], 2, ",", ".").'€</td>
-                  <td class="bg-warning text-right">'.number_format($row["faturado"], 2, ",", ".").'€</td>';
-                  } else {
-            echo '
-                  <td class="bg-primary text-white text-right">'.number_format($row["previsto"], 2, ",", ".").'€</td>
-                  <td class="bg-secondary text-white text-right">'.number_format($row["adjudicado"], 2, ",", ".").'€</td>
-                  <td class="bg-success text-right">'.number_format($row["faturado"], 2, ",", ".").'€</td>';
-                  }
-          };
-          echo '
+foreach ($processosItemRubrica as $row) {
+  echo '<tr onclick="redirectProcesso(' . $row["proces_check"] . ')">
+                  <td class=" bg-primary text-white">' . $row["proces_estado_nome"] . '</td>
+                  <td class=" bg-secondary text-white">' . $row["departamento"] . '</td>
+                  <td class=" bg-info text-white">' . $row["proces_padm"] . '</td>
+                  <td>' . $row["proces_nome"] . '</td>';
+  if ($row["faturado"] == 0) {
+    echo '
+                  <td class="bg-primary text-white text-right">' . number_format($row["previsto"], 2, ",", ".") . '€</td>
+                  <td class="bg-secondary text-white text-right">' . number_format($row["adjudicado"], 2, ",", ".") . '€</td>
+                  <td class="bg-warning text-right">' . number_format($row["faturado"], 2, ",", ".") . '€</td>';
+  } else {
+    echo '
+                  <td class="bg-primary text-white text-right">' . number_format($row["previsto"], 2, ",", ".") . '€</td>
+                  <td class="bg-secondary text-white text-right">' . number_format($row["adjudicado"], 2, ",", ".") . '€</td>
+                  <td class="bg-success text-right">' . number_format($row["faturado"], 2, ",", ".") . '€</td>';
+  }
+};
+echo '
           </tr>
         </table>
       </div>
     </div>
   </div>
 </div>';
-

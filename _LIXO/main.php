@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $query = 'SELECT
 proces_contrato AS contrato,

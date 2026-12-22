@@ -1,5 +1,5 @@
 <?php
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = isset($_GET['codigoProcesso'])
     ? intval($_GET['codigoProcesso'])
@@ -142,7 +142,7 @@ function criarContexto(array $resultados): array
                 ? (int)$r['valor_documento']
                 : 0;
         }
-        
+
         /* Data de Adjudicação */
         if ($codigo === 14 && !empty($r['data_documento'])) {
             $data14 = $r['data_documento'];
@@ -226,7 +226,7 @@ function calcularDataTermoPrevisto(array $ctx): ?string
             }
         }
 
-    /*
+        /*
      * ============================================================
      * RESTANTES CONTRATOS
      * ============================================================
@@ -243,11 +243,9 @@ function calcularDataTermoPrevisto(array $ctx): ?string
         if (!empty($ctx['data18'])) {
 
             $dataBase = new DateTime($ctx['data18']);
-
         } elseif (!empty($ctx['data14'])) {
 
             $dataBase = new DateTime($ctx['data14']);
-
         } else {
 
             return null;
@@ -303,7 +301,7 @@ function calcularDataTermoPrevisto(array $ctx): ?string
      */
     return $dataBase->format('d-m-Y');
 }
- 
+
 /* Definir fases + regra do movimento 4 + Excessões pelo tipo de procedimento */
 function definirFases(array $ctx): array
 {
@@ -331,7 +329,6 @@ function definirFases(array $ctx): array
             'erro' => true,
             'mensagem' => $ctx['mensagem']
         ]];
-
     }
 
     /* Fases base pelo tipo de contrato */
@@ -344,7 +341,6 @@ function definirFases(array $ctx): array
     ) {
 
         $movimentos = array_diff($movimentos, [16, 17]);
-
     }
 
     /* Aplicar exceções do procedimento*/
@@ -357,7 +353,6 @@ function definirFases(array $ctx): array
             $movimentos,
             $dispensas[$ctx['procedimento']]
         );
-
     }
 
     /* Reindexar array */
@@ -484,7 +479,6 @@ function gerarHTMLStepper(array $pontos, array $ctx): void
             $status = 'nulo';
 
             $termoPrevistoApresentado = true;
-
         } else {
 
             /*
@@ -530,12 +524,12 @@ function gerarHTMLStepper(array $pontos, array $ctx): void
          */
         $badge = $dias !== ''
             ? '<span class="badge rounded-pill bg-'
-                . ($status === 'desconforme' ? 'danger' : 'info')
-                . ' text-white badge-notification" '
-                . 'style="position:absolute;top:0;right:0;'
-                . 'transform:translate(50%,-50%);">'
-                . $dias .
-              '</span>'
+            . ($status === 'desconforme' ? 'danger' : 'info')
+            . ' text-white badge-notification" '
+            . 'style="position:absolute;top:0;right:0;'
+            . 'transform:translate(50%,-50%);">'
+            . $dias .
+            '</span>'
             : '';
 
 
@@ -555,8 +549,8 @@ function gerarHTMLStepper(array $pontos, array $ctx): void
                 data-bs-placement="top"
 
                 title="[E:' . ($pt['data_doc'] ?? '') .
-                    ' - V:' . ($pt['data_val'] ?? '') .
-                    '] - ' . ($pt['notas'] ?? '') . '"
+            ' - V:' . ($pt['data_val'] ?? '') .
+            '] - ' . ($pt['notas'] ?? '') . '"
 
                 data-bs-content="' . ($pt['data_val'] ?? '') . '">
 
@@ -565,13 +559,13 @@ function gerarHTMLStepper(array $pontos, array $ctx): void
             </div>
 
             <div class="step-name badge bg-'
-                . ($status === 'conforme'
-                    ? 'success'
-                    : ($status === 'desconforme'
-                        ? 'danger'
-                        : 'secondary'))
-                . ' text-white">'
-                . $descritivo .
+            . ($status === 'conforme'
+                ? 'success'
+                : ($status === 'desconforme'
+                    ? 'danger'
+                    : 'secondary'))
+            . ' text-white">'
+            . $descritivo .
             '</div>
 
         </div>';
@@ -591,7 +585,7 @@ $ctx = criarContexto($resultados);
 if ($ctx['erro']) {
     echo '<div class="alert alert-warning">'
         . $ctx['mensagem'] .
-    '</div>';
+        '</div>';
     exit;
 }
 
@@ -600,7 +594,7 @@ if ($ctx['erro']) {
 if (!empty($erroFases)) {
     echo '<div class="alert alert-warning">'
         . $erroFases['mensagem'] .
-    '</div>';
+        '</div>';
     exit;
 }
 

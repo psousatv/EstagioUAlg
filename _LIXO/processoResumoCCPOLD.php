@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 // Array de códigos de documentos
 $descritivos = [1, 4, 5, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 28, 29, 30];
@@ -28,7 +28,7 @@ $sql = "SELECT
         LEFT JOIN procedimento p2 ON p2.proced_cod = p1.proces_proced_cod
         WHERE d.descr_cod IN ($placeholders)
         GROUP BY d.descr_cod, d.descr_nome, p2.proced_regime, p2.proced_contrato, p2.proced_escolha";
-        //ORDER BY descr_cod ASC";
+//ORDER BY descr_cod ASC";
 
 // Preparar statement
 $stmt = $myConn->prepare($sql);
@@ -45,22 +45,22 @@ $tipoRegime = [];
 $tipoProcedimento = [];
 $tipoContrato = [];
 
-for($i = 0; $i < count($resultados); $i++){
-  if($resultados[$i]['data_documento'] != 0){
+for ($i = 0; $i < count($resultados); $i++) {
+  if ($resultados[$i]['data_documento'] != 0) {
     $tipoRegime = $resultados[$i]['regime'];
     $tipoContrato = $resultados[$i]['contrato'];
     $tipoProcedimento = $resultados[$i]['procedimento'];
     break; // Pára o ciclo ao encontrar a condição
-    };
   };
+};
 
 echo '<div>';
-  //foreach($resultados as $row){
-    echo '<div class="badge bg-warning">Regime: '.$tipoRegime.'</div>';
-    echo '<br>';
-    echo '<div class="badge bg-warning">Contrato: '.$tipoContrato.'</div>';
-    echo '<br>';
-    echo '<div class="badge bg-warning">Procedimento: '.$tipoProcedimento.'</div>';
-    echo '<br>';
-  //};
+//foreach($resultados as $row){
+echo '<div class="badge bg-warning">Regime: ' . $tipoRegime . '</div>';
+echo '<br>';
+echo '<div class="badge bg-warning">Contrato: ' . $tipoContrato . '</div>';
+echo '<br>';
+echo '<div class="badge bg-warning">Procedimento: ' . $tipoProcedimento . '</div>';
+echo '<br>';
+//};
 echo '</div>';

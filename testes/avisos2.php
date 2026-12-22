@@ -1,6 +1,6 @@
 <?php
 // Inclui o arquivo de configuração do banco de dados
-include "../global/config/dbConn.php";
+include "../global/config/mysqlConnect.php";
 
 // Define o cabeçalho para indicar que a resposta é um JSON
 header('Content-Type: application/json');
@@ -18,10 +18,8 @@ try {
 
     // Converte o array PHP em uma string JSON e a imprime
     echo json_encode($data);
-
 } catch (PDOException $e) {
     // Em caso de erro, retorna um status de erro e uma mensagem JSON
     http_response_code(500);
     echo json_encode(['error' => 'Erro na base de dados: ' . $e->getMessage()]);
 }
-?>

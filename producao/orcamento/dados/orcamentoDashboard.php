@@ -5,7 +5,7 @@
 // Grupo -> Rubrica -> Orçamento -> Processo -> Faturas
 // ==========================================================
 
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -186,7 +186,8 @@ try {
     $stmtProcessos = $myConn->prepare($sqlProcessos);
 
     $stmtProcessos->execute([
-        ':anoOrigem' => $anoCorrente, ':anoExecucao' => $anoCorrente,
+        ':anoOrigem' => $anoCorrente,
+        ':anoExecucao' => $anoCorrente,
         ':anoCorrente' => $anoCorrente
     ]);
 
@@ -345,8 +346,10 @@ try {
             if (!isset($sinteticos[$destino])) {
                 $sinteticos[$destino] = true;
                 $orcamentos[] = [
-                    'orc_check' => $destino, 'orc_rubrica' => $pr['rubrica_origem'],
-                    'tipo' => $pr['tipo_origem'], 'regime' => $pr['regime_origem'],
+                    'orc_check' => $destino,
+                    'orc_rubrica' => $pr['rubrica_origem'],
+                    'tipo' => $pr['tipo_origem'],
+                    'regime' => $pr['regime_origem'],
                     'orcamento' => 0,
                     'ano' => $anoCorrente,
                     'grupo' => $pr['grupo_origem'],
@@ -390,7 +393,7 @@ try {
         $grupo = $orcamento['grupo'];
         $cod = $orcamento['orc_rubrica'];
         $orcamento['processos'] = $mapProcessosPorOrcamento[$orcamento['orc_check']] ?? [];
-        
+
         $orcamento['previsto_original'] = (float)$orcamento['orcamento'];
         $orcamento['faturado_transitado'] = array_sum(array_column($orcamento['processos'], 'faturado_transitado'));
         $orcamento['previsto_ajustado'] = $orcamento['previsto_original'] + $orcamento['faturado_transitado'];
@@ -404,11 +407,12 @@ try {
     foreach ($rubricas as $r) $existentes[$r['grupo']][$r['cod']] = true;
     $stmtMeta = $myConn->prepare('SELECT rub_tipo AS tipo, rub_rubrica AS rubrica, rub_item AS item FROM rubricas WHERE rub_cod = :cod');
     foreach ($orcamentos as $orc) {
-        $g = $orc['grupo']; $c = $orc['orc_rubrica'];
+        $g = $orc['grupo'];
+        $c = $orc['orc_rubrica'];
         if (!isset($existentes[$g][$c])) {
             $stmtMeta->execute([':cod' => $c]);
             $meta = $stmtMeta->fetch(PDO::FETCH_ASSOC) ?: [];
-            $rubricas[] = array_merge(['tipo'=>'', 'rubrica'=>'', 'item'=>'Sem dotação anual'], $meta, ['ano'=>$anoCorrente, 'grupo'=>$g, 'cod'=>$c, 'previsto'=>0]);
+            $rubricas[] = array_merge(['tipo' => '', 'rubrica' => '', 'item' => 'Sem dotação anual'], $meta, ['ano' => $anoCorrente, 'grupo' => $g, 'cod' => $c, 'previsto' => 0]);
             $existentes[$g][$c] = true;
         }
     }
@@ -455,11 +459,9 @@ try {
     echo json_encode(
         $rubricas,
         JSON_UNESCAPED_UNICODE
-        |
-        JSON_PRETTY_PRINT
+            |
+            JSON_PRETTY_PRINT
     );
-
-
 } catch (PDOException $e) {
 
     http_response_code(500);
@@ -467,13 +469,13 @@ try {
     echo json_encode(
         [
             'error' =>
-                'Erro ao consultar a base de dados.',
+            'Erro ao consultar a base de dados.',
 
             'details' =>
-                $e->getMessage()
+            $e->getMessage()
         ],
         JSON_UNESCAPED_UNICODE
-        |
-        JSON_PRETTY_PRINT
+            |
+            JSON_PRETTY_PRINT
     );
 }

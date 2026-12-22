@@ -1,17 +1,18 @@
 <?php
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = isset($_GET['codigoProcesso']) ? intval($_GET['codigoProcesso']) : 0;
 
-$meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+$meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-function gerarPivotQuery($tabela, $colData, $colValor, $colExclui, $colProcessoCheck) {
+function gerarPivotQuery($tabela, $colData, $colValor, $colExclui, $colProcessoCheck)
+{
     global $meses;
 
     $sql = "SELECT YEAR($colData) AS Ano, SUM($colValor) AS Acumulado";
 
-    foreach(range(1,12) as $m) {
-        $sql .= ", SUM(IF(MONTH($colData) = $m, $colValor, 0)) AS `" . $meses[$m-1] . "`";
+    foreach (range(1, 12) as $m) {
+        $sql .= ", SUM(IF(MONTH($colData) = $m, $colValor, 0)) AS `" . $meses[$m - 1] . "`";
     }
 
     $sql .= " FROM $tabela 
@@ -76,7 +77,6 @@ try {
         'previsto'  => $previsao,
         'realizado' => $realizado
     ]);
-
 } catch (PDOException $e) {
 
     http_response_code(500);

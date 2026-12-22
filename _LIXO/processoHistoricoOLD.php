@@ -1,5 +1,5 @@
 <?php
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = intval($_GET['codigoProcesso'] ?? 0);
 if (!$codigoProcesso) exit("Código do processo inválido.");
@@ -31,13 +31,17 @@ $ultimaData = 0;
 $temExecucao = false;
 
 foreach ($fases as $fase => $codigos) {
-    $movimentos = array_filter($data, fn($row) =>
+    $movimentos = array_filter(
+        $data,
+        fn($row) =>
         in_array($row['historico_descr_cod'], $codigos)
     );
 
-    usort($movimentos, fn($a,$b) =>
+    usort(
+        $movimentos,
+        fn($a, $b) =>
         strtotime($a['historico_dataemissao']) <=> strtotime($b['historico_dataemissao'])
-        ?: $a['historico_descr_cod'] <=> $b['historico_descr_cod']
+            ?: $a['historico_descr_cod'] <=> $b['historico_descr_cod']
     );
 
     if ($movimentos) {
@@ -77,43 +81,43 @@ if ($temExecucao) {
         </tr>
     </thead>
     <tbody>
-    <?php $i=0; foreach ($dadosPorFase as $fase => $movimentos): $i++;
-        $mostrar = ($fase == $ultimaFase);
-    ?>
-        <!-- Linha da fase -->
-        <tr style="background-color:#40E0D0; font-weight:bold; cursor:pointer;"
-            data-bs-toggle="collapse"
-            data-bs-target=".fase<?=$i?>"
-            aria-expanded="<?= $mostrar ? 'true' : 'false' ?>">
-            <td colspan="7"><?= ucwords(str_replace("_"," ",$fase)) ?></td>
-        </tr>
-
-        <!-- Dados da fase -->
-        <?php foreach ($movimentos as $row): 
-            $dataEmissao = date('d-m-Y', strtotime($row['historico_dataemissao']));
-            $dataMovimento = date('d-m-Y', strtotime($row['historico_datamov'] ?? $row['historico_dataemissao']));
-            $valor = number_format($row['historico_valor'],2,',','.');
-            $obs = htmlspecialchars($row['historico_obs'] ?? '',ENT_QUOTES);
+        <?php $i = 0;
+        foreach ($dadosPorFase as $fase => $movimentos): $i++;
+            $mostrar = ($fase == $ultimaFase);
         ?>
-            <tr class="collapse fase<?=$i?> <?= $mostrar ? 'show' : '' ?>">
-                <td><?=$dataEmissao?></td>
-                <td><?=$dataMovimento?></td>
-                <td><?=$row['historico_descr_nome']?></td>
-                <td><?=$row['historico_doc']?></td>
-                <td><?=$row['historico_num']?></td>
-                <td class="text-right"><?=$valor?></td>
-                <td tabindex="0"
-                    role="button"
-                    data-bs-toggle="popover"
-                    data-bs-trigger="focus"
-                    data-bs-placement="top"
-                    title="<?=htmlspecialchars($row['historico_notas'] ?? '',ENT_QUOTES)?>"
-                    data-bs-content="<?=$obs?>"
-                >
-                    <?=$obs?>
-                </td>
+            <!-- Linha da fase -->
+            <tr style="background-color:#40E0D0; font-weight:bold; cursor:pointer;"
+                data-bs-toggle="collapse"
+                data-bs-target=".fase<?= $i ?>"
+                aria-expanded="<?= $mostrar ? 'true' : 'false' ?>">
+                <td colspan="7"><?= ucwords(str_replace("_", " ", $fase)) ?></td>
             </tr>
+
+            <!-- Dados da fase -->
+            <?php foreach ($movimentos as $row):
+                $dataEmissao = date('d-m-Y', strtotime($row['historico_dataemissao']));
+                $dataMovimento = date('d-m-Y', strtotime($row['historico_datamov'] ?? $row['historico_dataemissao']));
+                $valor = number_format($row['historico_valor'], 2, ',', '.');
+                $obs = htmlspecialchars($row['historico_obs'] ?? '', ENT_QUOTES);
+            ?>
+                <tr class="collapse fase<?= $i ?> <?= $mostrar ? 'show' : '' ?>">
+                    <td><?= $dataEmissao ?></td>
+                    <td><?= $dataMovimento ?></td>
+                    <td><?= $row['historico_descr_nome'] ?></td>
+                    <td><?= $row['historico_doc'] ?></td>
+                    <td><?= $row['historico_num'] ?></td>
+                    <td class="text-right"><?= $valor ?></td>
+                    <td tabindex="0"
+                        role="button"
+                        data-bs-toggle="popover"
+                        data-bs-trigger="focus"
+                        data-bs-placement="top"
+                        title="<?= htmlspecialchars($row['historico_notas'] ?? '', ENT_QUOTES) ?>"
+                        data-bs-content="<?= $obs ?>">
+                        <?= $obs ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
         <?php endforeach; ?>
-    <?php endforeach; ?>
     </tbody>
 </table>

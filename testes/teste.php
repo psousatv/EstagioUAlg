@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json'); // Define o tipo de retorno como JSON
 
-include "../global/config/dbConn.php";
+include "../global/config/mysqlConnect.php";
 
 //$codigoProcesso = isset($_GET['codigoProcesso']) ? intval($_GET['codigoProcesso']) : 0;
 $codigoProcesso = 236202;
@@ -43,7 +43,7 @@ $qryFaturacao = '
   WHERE fact_proces_check = ?
   ORDER BY fact_auto_num ASC';
 
-  $qryPlanoFaturas = '
+$qryPlanoFaturas = '
   SELECT
   pp_ano AS ano,
   pp_mes_previsto AS mes,
@@ -81,24 +81,24 @@ $plano = $stmtPlanoFaturas->fetchAll(PDO::FETCH_ASSOC);
 $agrupadoPorFase = [];
 
 foreach ($historico as $registo) {
-    $fase = $registo['fase'] ?? 'Sem Fase';
+  $fase = $registo['fase'] ?? 'Sem Fase';
 
-    // Remove o campo "fase" do movimento individual
-    $movimento = $registo;
-    unset($movimento['fase']);
+  // Remove o campo "fase" do movimento individual
+  $movimento = $registo;
+  unset($movimento['fase']);
 
-    // Agrupa os movimentos pela fase
-    $agrupadoPorFase[$fase][] = $movimento;
+  // Agrupa os movimentos pela fase
+  $agrupadoPorFase[$fase][] = $movimento;
 }
 
 $resposta = [
-    "status" => "Successo",
-    "dados" => [
-      "processo" => $processo,
-      "historico" => $agrupadoPorFase,
-      "faturas" => $faturas,
-      "plano" => $plano
-      ]
-    ];
+  "status" => "Successo",
+  "dados" => [
+    "processo" => $processo,
+    "historico" => $agrupadoPorFase,
+    "faturas" => $faturas,
+    "plano" => $plano
+  ]
+];
 
-    echo json_encode($resposta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+echo json_encode($resposta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);

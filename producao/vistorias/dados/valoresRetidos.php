@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 //$logo = "../../global/imagens/LogotipoTVerde.jpg";
 //$orcamentoItem = $_GET['orcamentoItem'];
@@ -25,8 +25,8 @@ $sqlOrcamentoItemRubrica = "SELECT
                           WHERE proces_orcamento = controle
                           AND fact_tipo IN ('FTN', 'FTC', 'NC')) AS total_faturado
                           FROM orcamento
-                          WHERE orc_rub_cod = '".$orcamentoItem."'
-                          AND orc_ano='".$anoCorrente."'
+                          WHERE orc_rub_cod = '" . $orcamentoItem . "'
+                          AND orc_ano='" . $anoCorrente . "'
                           GROUP BY linha
                           ORDER BY orc_linha";
 
@@ -76,15 +76,15 @@ echo '
     <div class="d-flex align-items-center justify-content-between">
       <table class="table table-responsive table-striped">
         <tr>
-          <td class="bg-primary text-white">Orçamento Previsto ('.$rows.')</td>
-          <td class="bg-primary text-white">'.number_format($totalPrevisto, 2, ",", ".").'€</td>
+          <td class="bg-primary text-white">Orçamento Previsto (' . $rows . ')</td>
+          <td class="bg-primary text-white">' . number_format($totalPrevisto, 2, ",", ".") . '€</td>
           <td class="bg-secondary text-white">Processos Adjudicados</td>
-          <td class="bg-secondary text-white">'.number_format($totalAdjudicado, 2, ",", ".").'€</td>  
+          <td class="bg-secondary text-white">' . number_format($totalAdjudicado, 2, ",", ".") . '€</td>  
           <td class="bg-success text-white">Valor Faturado</td>
-          <td class="bg-success text-white">'.number_format($totalFaturado, 2, ",", ".").'€</td>
+          <td class="bg-success text-white">' . number_format($totalFaturado, 2, ",", ".") . '€</td>
         </tr>
       </table>
-      <img src="'.$logo.'" alt="2030" width="200" height="50">
+      <img src="' . $logo . '" alt="2030" width="200" height="50">
     </div>
     
     <h1 class="mt-2"></h1>
@@ -99,42 +99,41 @@ echo '
             <th>Adjudicado</th>
             <th>Faturado</th>
           </tr>';
-          foreach($orcamentoItemRubrica as $row) {
-            $soma = 0;
-            echo '<tr>';
-            echo '<td>'.$row["tipo"].'</td>';
-            echo '<td>'.$row["linha"].'</td>';
-            echo '<td>'.$row["descritivo"].'</td>';
-            echo '<td colspan="3" class="text-left">'.number_format($row["previsto"], 2, ",", ".").'€</td>';
-            
-            foreach($processosOrcamentoItemRubrica as $key) {     
-              if($row['controle'] == $key['proces_orcamento']){
-                $soma += $key['adjudicado'];
-                if($soma > $row['previsto']){
-                  echo '<tr class="bg-danger text-white" onclick="redirectProcesso('.$key["proces_check"].')">';
-                    echo '<td>'.$key['padm'].'</td>';
-                    echo '<td>'.$key['procedimento'].'</td>';
-                    echo '<td colspan="2">'.$key['designacao'].'</td>';
-                    echo '<td class="text-right">'.number_format($key["adjudicado"], 2, ",", ".").'€</td>';
-                    echo '<td class="text-right">'.number_format($key["faturado"], 2, ",", ".").'€</td>';
-                  echo '</tr>';       
-                } else {
-                  echo '<tr class="bg-success text-white" onclick="redirectProcesso('.$key["proces_check"].')">';
-                    echo '<td>'.$key['padm'].'</td>';
-                    echo '<td>'.$key['procedimento'].'</td>';
-                    echo '<td colspan="2">'.$key['designacao'].'</td>';
-                    echo '<td class="text-right">'.number_format($key["adjudicado"], 2, ",", ".").'€</td>';
-                    echo '<td class="text-right">'.number_format($key["faturado"], 2, ",", ".").'€</td>';
-                  echo '</tr>';       
-                }
-              }
-            }
-          };
-          echo '
+foreach ($orcamentoItemRubrica as $row) {
+  $soma = 0;
+  echo '<tr>';
+  echo '<td>' . $row["tipo"] . '</td>';
+  echo '<td>' . $row["linha"] . '</td>';
+  echo '<td>' . $row["descritivo"] . '</td>';
+  echo '<td colspan="3" class="text-left">' . number_format($row["previsto"], 2, ",", ".") . '€</td>';
+
+  foreach ($processosOrcamentoItemRubrica as $key) {
+    if ($row['controle'] == $key['proces_orcamento']) {
+      $soma += $key['adjudicado'];
+      if ($soma > $row['previsto']) {
+        echo '<tr class="bg-danger text-white" onclick="redirectProcesso(' . $key["proces_check"] . ')">';
+        echo '<td>' . $key['padm'] . '</td>';
+        echo '<td>' . $key['procedimento'] . '</td>';
+        echo '<td colspan="2">' . $key['designacao'] . '</td>';
+        echo '<td class="text-right">' . number_format($key["adjudicado"], 2, ",", ".") . '€</td>';
+        echo '<td class="text-right">' . number_format($key["faturado"], 2, ",", ".") . '€</td>';
+        echo '</tr>';
+      } else {
+        echo '<tr class="bg-success text-white" onclick="redirectProcesso(' . $key["proces_check"] . ')">';
+        echo '<td>' . $key['padm'] . '</td>';
+        echo '<td>' . $key['procedimento'] . '</td>';
+        echo '<td colspan="2">' . $key['designacao'] . '</td>';
+        echo '<td class="text-right">' . number_format($key["adjudicado"], 2, ",", ".") . '€</td>';
+        echo '<td class="text-right">' . number_format($key["faturado"], 2, ",", ".") . '€</td>';
+        echo '</tr>';
+      }
+    }
+  }
+};
+echo '
           </tr>
         </table>
       </div>
     </div>
   </div>
 </div>';
-

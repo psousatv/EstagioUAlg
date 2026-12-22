@@ -1,15 +1,9 @@
 async function criarPDFFases() {
   
   const codigo = processoCodigo;
-  const resposta = await fetch(
-      `dados/processoMilestones.php?codigoProcesso=${codigo}&formato=json`
-  );
-
-  if (!resposta.ok) {
-      throw new Error("Não foi possível obter os dados do processo.");
-  }
-
-  const { pontos, contexto } = await resposta.json();
+  const { fases } = await obterInicial();
+  if (fases.erro) throw new Error(fases.erro);
+  const { pontos, contexto } = fases;
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF("p", "mm", "a4");
@@ -915,4 +909,100 @@ function imprimeRelatorio() {
       '_blank'
   );
 
+}
+
+
+// Ficha integral do procedimento — independente da aba selecionada.
+async function imprimirFichaProcesso() {
+    // Abrir imediatamente para evitar bloqueio de pop-ups após o fetch.
+    const janela = window.open("", "_blank");
+    if (!janela) { alert("Permita a abertura de novos separadores."); return; }
+    janela.document.title = "Ficha do procedimento";
+    janela.document.body.textContent = "A preparar a ficha do procedimento…";
+    try {
+        const [dados, resposta] = await Promise.all([
+            obterInicial(),
+            fetch("dados/processoResults.php?" + new URLSearchParams({
+                codigoProcesso: processoCodigo, acao: "ficha"
+            }), {cache: "no-store"})
+        ]);
+        const ficha = await resposta.json();
+        if (!resposta.ok || !ficha.success) throw new Error(ficha.message || "Erro ao obter a ficha.");
+        const doc = new window.jspdf.jsPDF("p", "mm", "a4");
+        const azul = [33, 70, 102];
+        const margem = 12;
+        let y = 16;
+        const texto = v => String(v ?? "").trim() || "—";
+        const data = v => !v || String(v).startsWith("0000-00-00") ? "—" :
+            String(v).substring(0,10).replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3-$2-$1");
+        const moeda = v => v == null || v === "" || !Number.isFinite(Number(v)) ? "—" :
+            new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(Number(v)).replace(/\s/g," ");
+        const parse = html => new DOMParser().parseFromString(html || "", "text/html");
+        const tabela = (titulo, head, body, columnStyles = {}) => {
+            if (y > 250) { doc.addPage(); y = 16; }
+            doc.setFont("helvetica","bold"); doc.setFontSize(11);
+            doc.setTextColor(...azul); doc.text(titulo,margem,y);
+            doc.autoTable({
+                startY:y+4, head:[head], body:body.length ? body : [["Sem registos", ...head.slice(1).map(()=> "")]],
+                margin:{top:16,bottom:18,left:margem,right:margem},
+                styles:{font:"helvetica",fontSize:8,cellPadding:2,overflow:"linebreak",valign:"top"},
+                headStyles:{fillColor:azul,textColor:255},
+                alternateRowStyles:{fillColor:[245,247,249]},
+                columnStyles, showHead:"everyPage", rowPageBreak:"avoid"
+            });
+            y=doc.lastAutoTable.finalY+10;
+        };
+        doc.setFillColor(...azul); doc.rect(margem,10,186,20,"F");
+        doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(14);
+        doc.text("FICHA DO PROCEDIMENTO",margem+4,19);
+        doc.setFontSize(9); doc.text("Taviraverde, E.M.",margem+4,25);
+        y=37; doc.setTextColor(...azul); doc.setFontSize(10);
+        const identificacao=doc.splitTextToSize(`${texto(dados.processo.proces_padm)} · Processo n.º ${texto(dados.processo.proces_check)}\n${texto(dados.processo.proces_nome)}`,186);
+        doc.text(identificacao,margem,y); y+=identificacao.length*5+5;
+        const resumo=parse(dados.resumo);
+        const campos=resumo.querySelectorAll("fieldset");
+        if (!campos.length) throw new Error("Resumo do procedimento indisponível.");
+        for (const campo of campos) {
+            const linhas=[];
+            for (const rotulo of campo.querySelectorAll(".col-md-2")) {
+                linhas.push([texto(rotulo.textContent),texto(rotulo.nextElementSibling?.textContent)]);
+            }
+            tabela(texto(campo.querySelector("legend")?.textContent),["Campo","Informação"],linhas,{0:{cellWidth:48}});
+        }
+        const fases=dados.fases || {};
+        tabela("Fases e pontos de controlo",["Documento","Emissão","Validação","Referência","Notas","Valor"],
+            fases.erro ? [[fases.erro,"","","","",""]] :
+            (fases.pontos || []).map(p=>[texto(p.documento),data(p.data_doc),data(p.data_val),texto(p.refer),texto(p.notas),moeda(p.valor)]),
+            {1:{cellWidth:20},2:{cellWidth:20},5:{cellWidth:25,halign:"right"}});
+        tabela("Histórico integral",["Emissão","Validação","Assunto / documento","Valor","Observações / notas"],
+            ficha.historico.map(h=>[data(h.historico_dataemissao),data(h.historico_datamov),
+                [h.historico_descr_nome,h.historico_doc,h.historico_num].filter(Boolean).join(" / "),
+                moeda(h.historico_valor),[h.historico_obs,h.historico_notas].filter(Boolean).join("\n")]),
+            {0:{cellWidth:20},1:{cellWidth:20},3:{cellWidth:25,halign:"right"}});
+        const relacoes=parse(dados.relacoes);
+        const cartao=[...relacoes.querySelectorAll(".card")].find(c=>c.querySelector(".card-header")?.textContent.includes("Processos Relacionados"));
+        tabela("Processos relacionados",["Estado","Procedimento"],
+            cartao ? [...cartao.querySelectorAll("li")].map(li=>{
+                const estado=li.querySelector(".badge"); const nome=li.cloneNode(true);
+                nome.querySelector(".badge")?.remove();
+                return [texto(estado?.textContent),texto(nome.textContent)];
+            }) : [["—","Secção indisponível"]],{0:{cellWidth:45}});
+        const a=ficha.financeiro.adjudicado, b=ficha.financeiro.faturado;
+        const saldo=a!=null && b!=null && a!=="" && b!=="" && Number.isFinite(Number(a)) && Number.isFinite(Number(b)) ? Number(a)-Number(b) : null;
+        tabela("Síntese financeira — valores registados no processo",["Indicador","Valor"],[
+            ["Adjudicado",moeda(a)],["Faturado",moeda(b)],["Diferença (adjudicado − faturado)",moeda(saldo)]
+        ],{1:{cellWidth:50,halign:"right"}});
+        const total=doc.getNumberOfPages();
+        for(let i=1;i<=total;i++){
+            doc.setPage(i); doc.setDrawColor(180); doc.line(margem,282,198,282);
+            doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(90);
+            doc.text(`Processo ${processoCodigo} | Emitido em ${new Date().toLocaleDateString("pt-PT")}`,margem,287);
+            doc.text(`Página ${i} de ${total}`,198,287,{align:"right"});
+        }
+        doc.setProperties({title:`Ficha do procedimento ${processoCodigo}`,author:"Taviraverde, E.M."});
+        janela.location.replace(doc.output("bloburl"));
+    } catch (erro) {
+        console.error(erro);
+        janela.document.body.textContent = "Não foi possível gerar a ficha: " + erro.message;
+    }
 }

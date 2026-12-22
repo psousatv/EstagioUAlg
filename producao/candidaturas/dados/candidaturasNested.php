@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . "/../../../global/config/dbConn.php";
+require_once __DIR__ . "/../../../global/config/mysqlConnect.php";
 
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
@@ -134,7 +134,6 @@ try {
     }
 
     echo json_encode($candidatura, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-
 } catch (Exception $e) {
     echo json_encode(["error" => $e->getMessage()]);
 }

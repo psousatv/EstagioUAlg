@@ -53,6 +53,83 @@
       rel="stylesheet"
       type="text/css"
     />
+    <style>
+      #resumo [hidden] { display:none !important; }
+      #resumo .processo-resumo-layout { display:grid; grid-template-columns: minmax(0,1fr); gap:16px; align-items:stretch; }
+      #resumo .processo-resumo-layout > * { min-width:0; }
+      #resumo #lstResumo, #resumo #lstRelacoes { display:contents; }
+      #resumo .resumo-quadro { margin:0 !important; min-width:0; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+      #resumo fieldset.resumo-quadro { padding:16px !important; }
+      #resumo fieldset legend { float:none; width:100%; white-space:normal; font-size:.9rem; padding:8px; border-radius:6px; }
+      #resumo .resumo-quadro .row { margin:0; display:grid; grid-template-columns:minmax(90px, 34%) minmax(0,1fr); gap:5px 8px; }
+      #resumo .resumo-quadro .row > div { width:auto; max-width:none; padding:0; overflow-wrap:anywhere; }
+      #resumo .resumo-quadro .card-body { padding:12px; overflow-wrap:anywhere; }
+      #resumo .resumo-quadro .card-header { border-radius:11px 11px 0 0; padding:10px 12px; }
+      #resumo #processoGeoImagem { max-height:420px; object-fit:contain; background:#f3f5f6; }
+      #resumo #processoGeoEstado { min-height:280px; display:flex; align-items:center; justify-content:center; }
+      #resumo .resumo-dados { order:1; } #resumo .resumo-validacao { order:2; } #resumo .resumo-relacoes { order:3; } #resumo #processoGeografia { order:4; } #resumo .resumo-legal { order:5; } #resumo .resumo-orcamento { order:6; } #resumo .resumo-financiamento { order:7; }
+      #resumo .resumo-relacoes .card-header { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+      #resumo .resumo-relacoes .relacoes-paginacao { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+      #resumo .resumo-relacoes .list-group-item { padding:8px 12px; }
+      #resumo .resumo-validacao ul { padding-left:16px; }
+      #resumo .resumo-validacao li:empty { display:none; }
+      @media(min-width:1200px) {
+        #resumo .processo-resumo-layout { grid-template-columns:repeat(12,minmax(0,1fr)); grid-template-rows:220px 254px auto; }
+        #resumo .resumo-dados, #resumo .resumo-validacao, #resumo .resumo-relacoes, #resumo #processoGeografia { min-height:0; overflow:hidden; }
+        #resumo .resumo-dados { overflow:auto; }
+        #resumo .resumo-validacao .card-body, #resumo .resumo-relacoes .card-body, #resumo #processoGeografia .card-body { min-height:0; overflow:auto; }
+        #resumo #processoGeografia .card-body { display:flex; flex-direction:column; }
+        #resumo #processoGeoEstado { flex:1; min-height:0; }
+        #resumo #processoGeoImagem { min-height:0; flex:1; max-height:100%; }
+        #resumo .resumo-dados { grid-column:1 / 5; grid-row:1 / 3; }
+        #resumo .resumo-validacao { grid-column:5 / 8; grid-row:1; }
+        #resumo .resumo-relacoes { grid-column:5 / 8; grid-row:2; }
+        #resumo #processoGeografia { grid-column:8 / 13; grid-row:1 / 3; }
+        #resumo .resumo-legal { grid-column:1 / 5; grid-row:3; }
+        #resumo .resumo-orcamento { grid-column:5 / 9; grid-row:3; }
+        #resumo .resumo-financiamento { grid-column:9 / 13; grid-row:3; }
+        #resumo .sem-geografia .resumo-dados { grid-column:1 / 8; }
+        #resumo .sem-geografia .resumo-validacao, #resumo .sem-geografia .resumo-relacoes { grid-column:8 / 13; }
+        #resumo .sem-financiamento .resumo-legal { grid-column:1 / 7; }
+        #resumo .sem-financiamento .resumo-orcamento { grid-column:7 / 13; }
+      }
+
+      /* Histórico — estilos isolados da restante página */
+      #lstHistorico .hist-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+      #lstHistorico .hist-kpi {border:1px solid #e1e6eb;border-radius:10px;padding:14px 18px;background:#fff;box-shadow:0 2px 6px #0000000a;border-left:4px solid #17a2b8;display:flex;flex-direction:column}
+      #lstHistorico .hist-kpi strong {font-size:1.55rem;color:#214666;line-height:1.2}
+      #lstHistorico .hist-kpi span {font-size:.8rem;color:#667582;margin-top:5px}
+      #lstHistorico .hist-toolbar {display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+      #lstHistorico .hist-toolbar input {flex:1;min-width:220px} #lstHistorico .hist-toolbar select {width:auto}
+      #lstHistorico .hist-layout {display:grid;grid-template-columns:minmax(210px,23%) minmax(0,1fr);gap:16px;align-items:start}
+      #lstHistorico .hist-fases {border:1px solid #e1e6eb;border-radius:10px;padding:12px;background:#fff}
+      #lstHistorico .hist-fases h6 {color:#214666;padding:6px;margin:0 0 8px}
+      #lstHistorico .hist-fase {display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;background:transparent;text-align:left;padding:9px 10px;border-radius:6px;color:#34495e;font-size:.86rem}
+      #lstHistorico .hist-fase:hover {background:#edf4f8} #lstHistorico .hist-fase.active {background:#214666;color:white}
+      #lstHistorico .hist-num {background:#e8eef2;color:#214666;border-radius:10px;padding:1px 8px;font-size:.75rem}
+      #lstHistorico .hist-contagem {font-weight:600;color:#214666;margin-bottom:12px}
+      #lstHistorico .hist-ano {color:#657585;margin:12px 0 8px;font-weight:700}
+      #lstHistorico .hist-movimento {display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;margin-bottom:10px}
+      #lstHistorico .hist-data {display:flex;flex-direction:column;align-items:center;color:#214666;padding-top:10px} #lstHistorico .hist-data strong {font-size:1.5rem;line-height:1.1}
+      #lstHistorico .hist-card {border:1px solid #e1e6eb;border-left:4px solid #17a2b8;border-radius:8px;background:#fff;box-shadow:0 2px 6px #00000008;min-width:0}
+      #lstHistorico .hist-summary {display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;list-style:none} #lstHistorico .hist-summary::-webkit-details-marker {display:none}
+      #lstHistorico .hist-assunto {display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere} #lstHistorico .hist-assunto small {color:#667582}
+      #lstHistorico .hist-etiqueta {color:#147e90;font-size:.75rem} #lstHistorico .hist-valor {white-space:nowrap;color:#214666;font-weight:600;font-size:.85rem}
+      #lstHistorico details[open] .hist-seta {transform:rotate(180deg)}
+      #lstHistorico .hist-detalhes {border-top:1px solid #e1e6eb;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:.85rem;overflow-wrap:anywhere}
+      #lstHistorico .hist-detalhes small {display:block;color:#667582} #lstHistorico .hist-texto {grid-column:1/-1;white-space:pre-wrap}
+      #lstHistorico .hist-detalhes-layout {border-top:1px solid #e1e6eb;padding:14px 16px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:16px;align-items:stretch}
+      #lstHistorico .hist-detalhes-layout .hist-detalhes {border:0;padding:0;min-width:0}
+      #lstHistorico .hist-documento {border:1px solid #e1e6eb;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+      #lstHistorico .hist-documento-titulo {font-size:.85rem;font-weight:600;color:#214666}
+      #lstHistorico .hist-documento-preview {flex:1;min-height:145px;background:#f5f7f9;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;color:#667582;font-size:.8rem;gap:8px}
+      #lstHistorico .hist-documento-preview i {font-size:2rem;color:#8796a2}
+      @media(max-width:900px){#lstHistorico .hist-detalhes-layout {grid-template-columns:1fr}}
+      #lstHistorico .hist-tabela {font-size:.8rem} #lstHistorico .hist-tabela th {background:#214666;color:white;white-space:nowrap} #lstHistorico .hist-tabela td {white-space:pre-wrap;overflow-wrap:anywhere}
+      #lstHistorico .hist-vazio {padding:24px;text-align:center;background:#f5f7f9;border-radius:8px;color:#667582}
+      @media(max-width:900px){#lstHistorico .hist-layout {grid-template-columns:1fr} #lstHistorico .hist-kpis {grid-template-columns:repeat(2,minmax(0,1fr))} #lstHistorico .hist-fases {display:flex;flex-wrap:wrap;gap:4px} #lstHistorico .hist-fases h6 {width:100%} #lstHistorico .hist-fase {width:auto} #lstHistorico .hist-detalhes {grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(max-width:500px){#lstHistorico .hist-summary {flex-wrap:wrap} #lstHistorico .hist-valor {white-space:normal} #lstHistorico .hist-detalhes {grid-template-columns:1fr}}
+    </style>
     <!-- Charts -->
     <script src="../../vendors/charts/chart.umd.min.js"></script>
   </head>
@@ -178,23 +255,49 @@
                     aria-controls="faturas"
                     aria-selected="false"
                   >
-                    Balanço
+                    Faturas
                   </button>
                 </li>
               </ul>
 
               <!-- Botões de Ação -->
-              <div class="btn-group" role="group" aria-label="Ações do processo">
-                <button class="btn btn-success" onclick="redirectObras()" title="Ir para Obras">
+              <div
+                class="btn-group"
+                role="group"
+                aria-label="Ações do processo"
+              >
+                <button
+                  class="btn btn-success"
+                  onclick="redirectObras()"
+                  title="Ir para Obras"
+                >
                   <i class="fa fa-person-digging"></i>
                 </button>
-                <button class="btn btn-info" onclick="redirectOrcamento()" title="Orçamento">
+                <button
+                  class="btn btn-info"
+                  onclick="redirectOrcamento()"
+                  title="Orçamento"
+                >
                   <i class="fa fa-eur"></i>
                 </button>
-                <button id="btnProcessoPDF" type="button" class="btn btn-secondary" title="Relatório de Faturação" onclick="imprimeRelatorio()" disabled>
+                <button
+                  id="btnProcessoPDF"
+                  type="button"
+                  class="btn btn-secondary"
+                  title="Relatório de Faturação"
+                  onclick="imprimeRelatorio()"
+                  disabled
+                >
                   <i class="fa fa-file-pdf"></i>
                 </button>
-                <button id="btnFinanceiroPDF" type="button" class="btn btn-secondary" title="Relatório de Planeamento Financeiro" onclick="gerarRelatorioProcesso()" disabled>
+                <button
+                  id="btnFinanceiroPDF"
+                  type="button"
+                  class="btn btn-secondary"
+                  title="Relatório de Planeamento Financeiro"
+                  onclick="gerarRelatorioProcesso()"
+                  disabled
+                >
                   <i class="fas fa-chart-line"></i>
                 </button>
               </div>
@@ -209,19 +312,20 @@
                 role="tabpanel"
                 aria-labelledby="resumo-tab"
               >
-                <div class="row">
-                  <div class="col-md-8">
-                    <strong id="lstResumo"
-                      >O resumo do processo é listado aqui...</strong
-                    >
-                  </div>
-                  <div class="col-md-4">
-                    <small id="lstRelacoes"
-                      ><strong
-                        >Os processos relacionados são listados aqui...</strong
-                      ></small
-                    >
-                  </div>
+                <div class="processo-resumo-layout sem-geografia" id="processoResumoLayout">
+                    <div id="lstResumo">A carregar resumo…</div>
+                    <section id="processoGeografia" class="card resumo-quadro" hidden>
+                      <div class="card-header bg-info text-white d-flex align-items-center justify-content-between">
+                        <span><i class="fas fa-map-marked-alt mr-2" aria-hidden="true"></i>Localização geográfica</span>
+                        <a id="processoGeoAbrir" class="btn btn-sm btn-outline-light" target="_blank" rel="noopener noreferrer" hidden aria-label="Abrir imagem cartográfica"><i class="fas fa-expand" aria-hidden="true"></i></a>
+                      </div>
+                      <div class="card-body p-2">
+                        <div id="processoGeoEstado" class="text-muted text-center p-4">Representação cartográfica por configurar.</div>
+                        <img id="processoGeoImagem" class="img-fluid w-100" alt="Representação geográfica da empreitada" hidden />
+                        <div id="processoGeoLegenda" class="small text-muted mt-2" hidden></div>
+                      </div>
+                    </section>
+                    <div id="lstRelacoes" class="small">A carregar informação complementar…</div>
                 </div>
               </div>
 
@@ -292,7 +396,7 @@
 
     <!-- COMPONENTES GLOBAIS -->
     <script src="../../global/js/formatadores.js"></script>
-    <script src="../../global/js/processoHeader.js"></script>
+    <script src="../../global/js/identificacaoProcesso.js"></script>
 
     <!-- COMPONENTES PARTILHADOS -->
     <script src="../gerais/js/planeamentoFinanceiro.js"></script>
@@ -300,7 +404,7 @@
 
     <!-- COMPONENTES DO MÓDULO PROCESSOS -->
     <script src="js/processoRelatorios.js"></script>
+    <script src="../../global/js/documentos.js"></script>
     <script src="js/processoResults.js"></script>
-
   </body>
 </html>

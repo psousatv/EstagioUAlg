@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $itemProcurado = $_GET['itemProcurado'];
 $anoCorrente = $_GET['anoCorrente'] ?? date('Y');
@@ -29,7 +29,7 @@ $orcamentoFaturacao = "SELECT
                     AND proces_orc_ano = :anoCorrente 
                     AND proces_report_valores = 1
                     GROUP BY proces_rub_cod, proces_padm, year(fact_auto_data)
-                    ORDER BY proces_padm ASC" ;
+                    ORDER BY proces_padm ASC";
 
 //$stmt = $myConn->query($orcamentoFaturacao);
 //$data = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -69,27 +69,27 @@ echo "
             <th>Nov</th>
             <th>Dez</th>
           </tr>";
-        foreach($data as $row){
-          echo "
+foreach ($data as $row) {
+  echo "
             <tr>
-              <td style='text-align:center'>" .$row['proces_padm']. "</td>
-              <td style='text-align:center'>" .$row['Ano']. "</td>
-              <td style='text-align:right'>" .number_format($row['acumulado'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Jan'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Fev'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Mar'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Abr'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Mai'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Jun'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Jul'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Ago'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Set'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Out'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Nov'], 2, ',', '.'). "</td>
-              <td style='text-align:right'>" .number_format($row['Dez'], 2, ',', '.'). "</td>
+              <td style='text-align:center'>" . $row['proces_padm'] . "</td>
+              <td style='text-align:center'>" . $row['Ano'] . "</td>
+              <td style='text-align:right'>" . number_format($row['acumulado'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Jan'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Fev'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Mar'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Abr'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Mai'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Jun'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Jul'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Ago'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Set'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Out'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Nov'], 2, ',', '.') . "</td>
+              <td style='text-align:right'>" . number_format($row['Dez'], 2, ',', '.') . "</td>
             </tr>";
-          };
-        echo "
+};
+echo "
         </table>
       </div>
     </div>

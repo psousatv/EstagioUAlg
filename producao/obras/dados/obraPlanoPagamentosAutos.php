@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = intval($_GET['codigoProcesso']);
 
@@ -14,7 +14,7 @@ $sqlPlanoPagamentosAutos = "SELECT
             pp_valor_faturado AS valor_faturado,
             pp_doc_gerado AS documento
             FROM plano_pagamentos
-            WHERE pp_proces_check = '" .$codigoProcesso. "'";
+            WHERE pp_proces_check = '" . $codigoProcesso . "'";
 
 
 $stmt = $myConn->query($sqlPlanoPagamentosAutos);

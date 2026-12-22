@@ -1,6 +1,6 @@
 <?php
 
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 require_once "aquisicoesAPI.php";
 
 header('Content-Type: application/json; charset=utf-8');
@@ -163,25 +163,25 @@ try {
         $mapEntidades[$entCod]['processos'][$procCheck]['faturas'][] = [
 
             'fatura_expediente' =>
-                $fatura['fact_expediente'],
+            $fatura['fact_expediente'],
 
             'fatura' =>
-                $fatura['fact_num'],
+            $fatura['fact_num'],
 
             'fatura_data' =>
-                $fatura['fact_data'],
+            $fatura['fact_data'],
 
             'fatura_valor' =>
-                (float)$fatura['fact_valor'],
+            (float)$fatura['fact_valor'],
 
             'fatura_observacoes' =>
-                $fatura['fact_obs'],
+            $fatura['fact_obs'],
 
             'fatura_atividade' =>
-                $fatura['atividade'],
+            $fatura['atividade'],
 
             'fatura_rubrica' =>
-                $fatura['rubrica']
+            $fatura['rubrica']
         ];
 
 
@@ -217,9 +217,7 @@ try {
             $mapEntidades[$entCod]['total_anoAtual'] += $valor;
 
             $mapEntidades[$entCod]['total_faturado'] += $valor;
-        }
-
-        elseif ($anoFatura === $anoAnterior) {
+        } elseif ($anoFatura === $anoAnterior) {
 
             $mapEntidades[$entCod]['total_anoAnterior'] += $valor;
         }
@@ -300,10 +298,7 @@ try {
         ],
         JSON_UNESCAPED_UNICODE
     );
-
-
-}
-catch (Throwable $e) {
+} catch (Throwable $e) {
 
     http_response_code(500);
 

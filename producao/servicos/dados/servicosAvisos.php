@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $query = 'SELECT *
           FROM processo
@@ -22,18 +22,18 @@ echo '
           <div class="tab-pane fade show active" id="curso" role="tabpanel" aria-labelledby="emCurso_tab">
             <div id="processosFaseCurso">
               <table class="table table-striped small">';
-              foreach($data as $row) {
-                if($row['proces_cpv_sigla'] === 'SF' AND $row['proces_estado'] == '208'){
-                  echo  '
-                    <tr onclick="redirectProcesso('.$row["proces_check"].')">
+foreach ($data as $row) {
+  if ($row['proces_cpv_sigla'] === 'SF' and $row['proces_estado'] == '208') {
+    echo  '
+                    <tr onclick="redirectProcesso(' . $row["proces_check"] . ')">
                       <td>'
-                      .$row["proces_estado_nome"].'</td> <td>'
-                      .$row["proces_nome"].'</td> <td>'
-                      .$row["ent_nome"].')</td>
+      . $row["proces_estado_nome"] . '</td> <td>'
+      . $row["proces_nome"] . '</td> <td>'
+      . $row["ent_nome"] . ')</td>
                     </tr>';
-                  }
-                };
-                  echo '
+  }
+};
+echo '
               </table>
             </div>
           </div>
@@ -56,18 +56,18 @@ echo '
           <div class="tab-pane fade show active" id="finalizada" role="tabpanel" aria-labelledby="finalizada_tab">
             <div id="processosFinalizadas">
               <table class="table table-striped small">';
-              foreach($data as $row) {
-                if($row['proces_cpv_sigla'] === 'SF' AND $row['proces_estado'] == '219' AND $row['proces_rp'] == null){
-                  echo  '
-                    <tr onclick="redirectProcesso('.$row["proces_check"].')">
+foreach ($data as $row) {
+  if ($row['proces_cpv_sigla'] === 'SF' and $row['proces_estado'] == '219' and $row['proces_rp'] == null) {
+    echo  '
+                    <tr onclick="redirectProcesso(' . $row["proces_check"] . ')">
                       <td>'
-                      .$row["proces_estado_nome"].'</td> <td>'
-                      .$row["proces_nome"].'</td> <td>'
-                      .$row["ent_nome"].')</td>
+      . $row["proces_estado_nome"] . '</td> <td>'
+      . $row["proces_nome"] . '</td> <td>'
+      . $row["ent_nome"] . ')</td>
                     </tr>';
-                  }
-                };
-                  echo '
+  }
+};
+echo '
               </table>
             </div>
           </div>

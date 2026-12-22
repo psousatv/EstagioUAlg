@@ -1,5 +1,5 @@
 <?php
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 header('Content-Type: application/json; charset=utf-8');
 
 $anoCorrente = $_GET['anoCorrente'] ?? date('Y');
@@ -79,12 +79,12 @@ try {
         }
 
         // Somar os valores de faturação e valor máximo
-        if ($processo['proced_regime'] == 'Setores Especiais'){
+        if ($processo['proced_regime'] == 'Setores Especiais') {
             $resumoValores[$linha_se]['total_val_faturacao'] += $processo['proces_val_faturacao'];
             $resumoValores[$linha_se]['total_val_adjudicado'] += $processo['proces_val_adjudicacoes'];
-            $resumoValores[$linha_se]['total_val_max'] += $processo['proces_val_max'];    
+            $resumoValores[$linha_se]['total_val_max'] += $processo['proces_val_max'];
         }
-        
+
         // Agrupar processos por linha_se para adicionar na coluna "processos"
         if (!isset($processosPorLinha[$linha_se])) {
             $processosPorLinha[$linha_se] = [];
@@ -135,9 +135,7 @@ try {
         "listagem" => $setoresEspeciais, // Listagem de setores com os processos associados e total_faturacao
         "resumoValores" => $resumoValores // Resumo de valores máximos por contrato
     ], JSON_UNESCAPED_UNICODE);
-
 } catch (PDOException $e) {
     // Caso haja algum erro na execução, retorna a mensagem de erro
     echo json_encode(["error" => $e->getMessage()]);
 }
-?>

@@ -1,30 +1,31 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 try {
-    require __DIR__.'/../../../global/config/dbConn.php';
+    require __DIR__ . '/../../../global/config/mysqlConnect.php';
     $q = trim((string)($_GET['q'] ?? ''));
     $filter = (string)($_GET['estado'] ?? '');
     $length = function_exists('mb_strlen') ? mb_strlen($q) : strlen($q);
     if ($length > 200 || ($length > 0 && $length < 3)) {
         http_response_code(400);
-        echo json_encode(['success'=>false,'message'=>'Pesquisa inválida.']);
+        echo json_encode(['success' => false, 'message' => 'Pesquisa inválida.']);
         exit;
     }
-    $params = []; $where = ['p.proces_report_valores = 1'];
-    foreach (preg_split('/\\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) as $i=>$word) {
+    $params = [];
+    $where = ['p.proces_report_valores = 1'];
+    foreach (preg_split('/\\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) as $i => $word) {
         $parts = [];
-        foreach (['p.proces_nome','p.proces_padm','e.ent_nome','e.ent_nif','CAST(p.proces_check AS CHAR)'] as $j=>$col) {
+        foreach (['p.proces_nome', 'p.proces_padm', 'e.ent_nome', 'e.ent_nif', 'CAST(p.proces_check AS CHAR)'] as $j => $col) {
             $key = "v{$i}_{$j}";
             $parts[] = "$col LIKE :$key";
-            $params[$key] = '%'.$word.'%';
+            $params[$key] = '%' . $word . '%';
         }
         $key = "h$i";
         $parts[] = "EXISTS (SELECT 1 FROM historico h WHERE h.historico_proces_check=p.proces_check AND h.historico_num LIKE :$key)";
-        $params[$key] = '%'.$word.'%';
-        $where[] = '('.implode(' OR ', $parts).')';
+        $params[$key] = '%' . $word . '%';
+        $where[] = '(' . implode(' OR ', $parts) . ')';
     }
     $from = ' FROM processo p LEFT JOIN entidade e ON e.ent_cod=p.proces_ent_cod LEFT JOIN descritivos d ON d.descr_cod=p.proces_estado';
-    $condition = $where ? ' WHERE '.implode(' AND ', $where) : '';
+    $condition = $where ? ' WHERE ' . implode(' AND ', $where) : '';
     // -----------------------------------------------------
     // ESTADOS E AGRUPAMENTO DOS KPI
     // -----------------------------------------------------
@@ -44,7 +45,7 @@ try {
     $counts = [
         208 => 0,
         205 => 0,
-        202 => 0,      
+        202 => 0,
         201 => 0,
         219 => 0,
         215 => 0,
@@ -68,17 +69,17 @@ try {
 
     // Composição do título do KPI agrupado (202 + 203)
     $labels[202] =
-    ($labels[202] ?? 'Estado 202') . ' / ' .
-    ($labels[203] ?? 'Estado 203');
+        ($labels[202] ?? 'Estado 202') . ' / ' .
+        ($labels[203] ?? 'Estado 203');
 
     // Composição do título do KPI agrupado (205 + 206)
     $labels[205] =
-    ($labels[205] ?? 'Estado 205') . ' / ' .
-    ($labels[206] ?? 'Estado 206');
+        ($labels[205] ?? 'Estado 205') . ' / ' .
+        ($labels[206] ?? 'Estado 206');
     // Composição do título do KPI agrupado (219 + 220)
     $labels[219] =
-    ($labels[219] ?? 'Estado 219') . ' / ' .
-    ($labels[220] ?? 'Estado 220');
+        ($labels[219] ?? 'Estado 219') . ' / ' .
+        ($labels[220] ?? 'Estado 220');
     // Agregar por processo antes de juntar as tabelas financeiras.
     $financeFrom = $from . " LEFT JOIN (
         SELECT historico_proces_check, SUM(historico_valor) AS adjudicado
@@ -96,14 +97,17 @@ try {
         . $financeFrom . $condition . " GROUP BY $bucket";
     $stmt = $myConn->prepare($sqlKpis);
     $stmt->execute($params);
-    $zero = ['total'=>0,'previsto'=>'0','adjudicado'=>'0','faturado'=>'0'];
-    $values = ['total'=>$zero];
-    foreach ($counts as $key=>$unused) $values[$key] = $zero;
+    $zero = ['total' => 0, 'previsto' => '0', 'adjudicado' => '0', 'faturado' => '0'];
+    $values = ['total' => $zero];
+    foreach ($counts as $key => $unused) $values[$key] = $zero;
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $key = (int)$row['estado'];
-        $values[$key] = ['total'=>(int)$row['total'],
-            'previsto'=>$row['previsto'], 'adjudicado'=>$row['adjudicado'],
-            'faturado'=>$row['faturado']];
+        $values[$key] = [
+            'total' => (int)$row['total'],
+            'previsto' => $row['previsto'],
+            'adjudicado' => $row['adjudicado'],
+            'faturado' => $row['faturado']
+        ];
     }
     // Total independente do agrupamento, mantendo precisão DECIMAL no MySQL.
     $sqlTotal = "SELECT COUNT(*) AS total,
@@ -116,25 +120,27 @@ try {
     $values['total'] = $stmt->fetch(PDO::FETCH_ASSOC) ?: $zero;
     $values['total']['total'] = (int)$values['total']['total'];
     $kpis = [];
-    foreach ($values as $key=>$value) {
-        $kpis[] = ['estado'=>(string)$key,
-            'nome'=>$key === 'total' ? 'Total de processos' : ($labels[$key] ?? "Estado $key")] + $value;
+    foreach ($values as $key => $value) {
+        $kpis[] = [
+            'estado' => (string)$key,
+            'nome' => $key === 'total' ? 'Total de processos' : ($labels[$key] ?? "Estado $key")
+        ] + $value;
     }
     $rows = [];
     if ($q !== '' || $filter !== '') {
         if ($filter !== '' && $filter !== 'total') {
-            if (!array_key_exists($filter,$counts)) {
+            if (!array_key_exists($filter, $counts)) {
                 http_response_code(400);
-                echo json_encode(['success'=>false,'message'=>'Estado inválido.']);
+                echo json_encode(['success' => false, 'message' => 'Estado inválido.']);
                 exit;
             }
             $where[] = "($bucket) = CAST(:estadoFiltro AS SIGNED)";
             $params['estadoFiltro'] = $filter;
         }
-        $condition = $where ? ' WHERE '.implode(' AND ', $where) : '';
+        $condition = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $sql = "SELECT p.proces_check,p.proces_padm,p.proces_nome,p.proces_estado,d.descr_nome AS proces_estado_nome,e.ent_nome,e.ent_nif,$bucket AS estado_grupo,$estado AS estado_normalizado"
-            .$from.$condition
-            ." ORDER BY CASE $bucket
+            . $from . $condition
+            . " ORDER BY CASE $bucket
                 WHEN 208 THEN 1
                 WHEN 205 THEN 2
                 WHEN 202 THEN 3
@@ -147,9 +153,9 @@ try {
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
-    echo json_encode(['success'=>true,'data'=>array_slice($rows,0,100),'mais'=>count($rows)>100,'kpis'=>$kpis],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-} catch(Throwable $e) {
+    echo json_encode(['success' => true, 'data' => array_slice($rows, 0, 100), 'mais' => count($rows) > 100, 'kpis' => $kpis], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+} catch (Throwable $e) {
     error_log($e->getMessage());
     http_response_code(500);
-    echo json_encode(['success'=>false,'message'=>'Erro na pesquisa. Consulte o log PHP.']);
+    echo json_encode(['success' => false, 'message' => 'Erro na pesquisa. Consulte o log PHP.']);
 }

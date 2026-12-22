@@ -6,7 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 try {
 
-    include "../../../global/config/dbConn.php";
+    include "../../../global/config/mysqlConnect.php";
 
     if (!isset($myConn)) {
         throw new Exception("Ligação PDO não encontrada.");
@@ -84,7 +84,6 @@ try {
 
     echo json_encode($result);
     exit;
-
 } catch (Throwable $e) {
 
     http_response_code(500);

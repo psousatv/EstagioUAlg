@@ -2,7 +2,7 @@
 // ------------------------------------------------------
 // LIGAÇÃO À BASE DE DADOS
 // ------------------------------------------------------
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = filter_input(
     INPUT_GET,
@@ -139,7 +139,7 @@ function calcularValoresFatura($row)
     // Financiamento
     $fundo = round($imputado * $row['cand_taxa'], 2);
 
-    $privado = round($imputado * (1 - $row['cand_taxa']) , 2);
+    $privado = round($imputado * (1 - $row['cand_taxa']), 2);
 
     $processo = $row['processo'];
     $entidade = $row['entidade'];
@@ -274,8 +274,8 @@ echo "
                             <span class='balanco-titulo-valor'>
                                 Faturado »
                                 " . formatarValor(
-                                    $processoFaturasAcumulado
-                                ) . " €
+    $processoFaturasAcumulado
+) . " €
                             </span>
 
                         </div>
@@ -348,9 +348,9 @@ foreach ($grupos as $tipo => $grupo) {
 
                 <span class='grupo-quantidade'>
                     ({$quantidade} " .
-                    ($quantidade === 1
-                        ? 'documento'
-                        : 'documentos') . ")
+        ($quantidade === 1
+            ? 'documento'
+            : 'documentos') . ")
                 </span>
 
             </th>
@@ -377,7 +377,6 @@ foreach ($grupos as $tipo => $grupo) {
                 substr($exp, 0, 1) . "." .
                 substr($exp, 1, 5) . "." .
                 substr($exp, 6, 7);
-
         } else {
 
             $expediente = '';
@@ -417,7 +416,7 @@ foreach ($grupos as $tipo => $grupo) {
         echo celulaValor($valores['garantia']);
         echo celulaValor($valores['iva']);
         echo celulaValor($valores['outros']);
-        echo celulaValor($valores['pagar'],'col-pagar');
+        echo celulaValor($valores['pagar'], 'col-pagar');
         echo celulaValor($valores['imputado']);
         echo celulaValor($valores['fundo'], 'col-financiamento');
         echo celulaValor($valores['privado'], 'col-financiamento');
@@ -498,5 +497,3 @@ echo "
 
 </div>
 ";
-
-?>

@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = intval($_GET['codigoProcesso']);
 //$q = $_GET['q'];
@@ -18,8 +18,8 @@ $mapaTrabalhos = "SELECT
                     mt_pu_obra AS preco_unitario_empreiteiro,
                     mt_val_obra AS valor_empreiteiro
                     FROM mapa_trabalhos
-                    WHERE mt_check = '" .$codigoProcesso. "'
-                    ORDER BY ordem ASC" ;
+                    WHERE mt_check = '" . $codigoProcesso . "'
+                    ORDER BY ordem ASC";
 
 $stmt = $myConn->query($mapaTrabalhos);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -55,45 +55,45 @@ echo "
     <td>PUnit</td>
     <td>Valor</td>
    </tr>";
-foreach($data as $row){
-  if($row['tipo_conta'] === 'R'){
+foreach ($data as $row) {
+  if ($row['tipo_conta'] === 'R') {
     echo "
     <tr class='bg-primary text-white'>
-      <td style='text-align:left'>" .$row['ordem']. "</td>
-      <td style='text-align:left'>" .$row['tipo_conta']. "</td>
-      <td style='text-align:left'>" .$row['item']. "</td>
-      <td style='text-align:left'>" .$row['designacao']. "</td>
+      <td style='text-align:left'>" . $row['ordem'] . "</td>
+      <td style='text-align:left'>" . $row['tipo_conta'] . "</td>
+      <td style='text-align:left'>" . $row['item'] . "</td>
+      <td style='text-align:left'>" . $row['designacao'] . "</td>
       </tr>";
-    } elseif ($row['tipo_conta'] == 'T'){
-      echo "
+  } elseif ($row['tipo_conta'] == 'T') {
+    echo "
         <tr class='bg-info text-white'>
-          <td style='text-align:left'>" .$row['ordem']. "</td>
-          <td style='text-align:left'>" .$row['tipo_conta']. "</td>
-          <td style='text-align:left'>" .$row['item']. "</td>
-          <td style='text-align:left'>" .$row['designacao']. "</td>
+          <td style='text-align:left'>" . $row['ordem'] . "</td>
+          <td style='text-align:left'>" . $row['tipo_conta'] . "</td>
+          <td style='text-align:left'>" . $row['item'] . "</td>
+          <td style='text-align:left'>" . $row['designacao'] . "</td>
           </tr>";
-    } elseif ($row['tipo_conta'] == 'I'){
-      echo "
+  } elseif ($row['tipo_conta'] == 'I') {
+    echo "
         <tr class='bg-secondary text-white'>
-          <td style='text-align:left'>" .$row['ordem']. "</td>
-          <td style='text-align:left'>" .$row['tipo_conta']. "</td>
-          <td style='text-align:left'>" .$row['item']. "</td>
-          <td style='text-align:left'>" .$row['designacao']. "</td>
+          <td style='text-align:left'>" . $row['ordem'] . "</td>
+          <td style='text-align:left'>" . $row['tipo_conta'] . "</td>
+          <td style='text-align:left'>" . $row['item'] . "</td>
+          <td style='text-align:left'>" . $row['designacao'] . "</td>
           </tr>";
-    } else {
-      echo "
+  } else {
+    echo "
         <tr>
-          <td style='text-align:left'>" .$row['ordem']. "</td>
-          <td style='text-align:left'>" .$row['tipo_conta']. "</td>
-          <td style='text-align:left'>" .$row['item']. "</td>
-          <td style='text-align:left'>" .$row['designacao']. "</td>
-          <td style='text-align:left'>" .$row['unidades']. "</td>
-          <td style='text-align:right'>" .number_format($row['quantidade'], 2, ',', '.'). "</td>
-          <td style='text-align:right'>" .number_format($row['preco_unitario_orcamento'], 3, ',', '.'). "</td>
-          <td style='text-align:right'>" .number_format($row['valor_orcamento'], 2, ',', '.'). "</td>
-          <td style='text-align:right'>" .number_format($row['preco_unitario_empreiteiro'], 3, ',', '.'). "</td>
-          <td style='text-align:right'>" .number_format($row['valor_empreiteiro'], 2, ',', '.'). "</td>
+          <td style='text-align:left'>" . $row['ordem'] . "</td>
+          <td style='text-align:left'>" . $row['tipo_conta'] . "</td>
+          <td style='text-align:left'>" . $row['item'] . "</td>
+          <td style='text-align:left'>" . $row['designacao'] . "</td>
+          <td style='text-align:left'>" . $row['unidades'] . "</td>
+          <td style='text-align:right'>" . number_format($row['quantidade'], 2, ',', '.') . "</td>
+          <td style='text-align:right'>" . number_format($row['preco_unitario_orcamento'], 3, ',', '.') . "</td>
+          <td style='text-align:right'>" . number_format($row['valor_orcamento'], 2, ',', '.') . "</td>
+          <td style='text-align:right'>" . number_format($row['preco_unitario_empreiteiro'], 3, ',', '.') . "</td>
+          <td style='text-align:right'>" . number_format($row['valor_empreiteiro'], 2, ',', '.') . "</td>
         </tr>";
-      } 
-  };
+  }
+};
 echo "</table>";

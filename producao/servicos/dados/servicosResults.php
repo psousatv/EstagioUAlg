@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $query = 'SELECT proces_check, proces_nome, proces_estado, proces_cpv_sigla, proces_estado_data, proces_estado_nome, ent_nome
           FROM processo
@@ -21,18 +21,18 @@ echo '
           <div class="tab-pane fade show active" id="curso" role="tabpanel" aria-labelledby="emCurso_tab">
             <div id="processosFaseCurso">
               <table class="table table-striped small">';
-              foreach($data as $row) {
-                if($row['proces_cpv_sigla'] === 'SF' AND $row['proces_estado'] == '208'){
-                  echo  '
+foreach ($data as $row) {
+  if ($row['proces_cpv_sigla'] === 'SF' and $row['proces_estado'] == '208') {
+    echo  '
                     <tr>
-                      <td onclick="servicoSelected('.$row["proces_check"].')">'
-                      .$row["proces_estado_nome"].'</td> <td>'
-                      .$row["proces_nome"].'</td> <td>'
-                      .$row["ent_nome"].')</td>
+                      <td onclick="servicoSelected(' . $row["proces_check"] . ')">'
+      . $row["proces_estado_nome"] . '</td> <td>'
+      . $row["proces_nome"] . '</td> <td>'
+      . $row["ent_nome"] . ')</td>
                     </tr>';
-                  }
-                };
-                  echo '
+  }
+};
+echo '
               </table>
             </div>
           </div>

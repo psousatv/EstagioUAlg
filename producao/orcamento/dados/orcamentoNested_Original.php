@@ -1,6 +1,6 @@
 <?php
 
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -280,7 +280,6 @@ try {
         "rubrica" => $rubrica,
         "data"    => $orcamentos
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-
 } catch (PDOException $e) {
     http_response_code(500);
 

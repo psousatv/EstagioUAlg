@@ -1,5 +1,5 @@
 <?php
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 header('Content-Type: application/json; charset=utf-8');
 
 $anoCorrente = $_GET['anoCorrente'] ?? date('Y');
@@ -63,14 +63,14 @@ try {
         'investimentos' => 0,
         'aquisicoes' => 0
     ];
-    
+
     foreach ($processos as $proc) {
         $setorKey = $proc['linha_se']; // Associando cada processo ao seu setor
         if (!isset($processosPorLinha[$setorKey])) {
             $processosPorLinha[$setorKey] = []; // Cria uma nova chave se não existir
         }
         $processosPorLinha[$setorKey][] = $proc; // Adiciona o processo ao setor
-        
+
         // Soma o valor máximo por contrato
         if ($proc['contrato'] == 'Empreitada') {
             $resumoValores['obras'] += $proc['valor_maximo'];
@@ -79,7 +79,6 @@ try {
         } elseif ($proc['contrato'] == 'Aquisições') {
             $resumoValores['aquisicoes'] += $proc['valor_maximo'];
         }
-
     }
 
     // Calculando o saldo (como exemplo, você pode modificar conforme necessário)
@@ -96,9 +95,7 @@ try {
         "listagem" => $setoresEspeciais, // Listagem de setores com os processos associados
         "resumoValores" => $resumoValores // Resumo de valores máximos por contrato
     ], JSON_UNESCAPED_UNICODE);
-
 } catch (PDOException $e) {
     // Caso haja algum erro na execução, retorna a mensagem de erro
     echo json_encode(["error" => $e->getMessage()]);
 }
-?>

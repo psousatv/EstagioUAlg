@@ -1,5 +1,5 @@
 <?php
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = isset($_GET['codigoProcesso']) ? intval($_GET['codigoProcesso']) : 0;
 $descritivos = [1, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 28, 29, 30];
@@ -70,20 +70,20 @@ $registos = count($relacoes);
         </li>
         <li>
           <span>Setores Especiais:</span>
-          <?= htmlspecialchars($processo['proces_linha_se']) ?> 
+          <?= htmlspecialchars($processo['proces_linha_se']) ?>
           <?php if ($processo['proces_data_pub_se']): ?>
-              <a>Publicado no sítio da Taviraverde a</a>
-              <?= htmlspecialchars($processo['proces_data_pub_se']) ?>
+            <a>Publicado no sítio da Taviraverde a</a>
+            <?= htmlspecialchars($processo['proces_data_pub_se']) ?>
           <?php endif; ?>
         </li>
         <li>
           <?php
           $atividadesPadrao = [
-              'AA - Águas de Abastecimento',
-              'AR - Águas Residuais'
+            'AA - Águas de Abastecimento',
+            'AR - Águas Residuais'
           ];
           if (!in_array($processo['proces_orc_actividade'], $atividadesPadrao, true)) {
-              echo '<b>Para a aquisição deve indicar a Atividade (AA ou ARD): </b>';
+            echo '<b>Para a aquisição deve indicar a Atividade (AA ou ARD): </b>';
           }
           ?>
         </li>
@@ -112,11 +112,11 @@ $registos = count($relacoes);
       <?php foreach ($estados as $estado): ?>
         <li class="list-group-item">
           <span class="badge bg-info text-white"><?= htmlspecialchars($estado['data_registo']) ?></span>
-          <?= htmlspecialchars($estado['obs']) ?> - 
+          <?= htmlspecialchars($estado['obs']) ?> -
           <?= htmlspecialchars($estado['registo']) ?>:
           <?= htmlspecialchars($estado['documento']) ?> -
           <?= htmlspecialchars($estado['pormenor']) ?>
-          
+
         </li>
       <?php endforeach; ?>
     </ul>

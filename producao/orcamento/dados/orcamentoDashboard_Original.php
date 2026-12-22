@@ -5,7 +5,7 @@
 // Grupo -> Rubrica -> Orçamento -> Processo -> Faturas
 // ==========================================================
 
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -380,11 +380,9 @@ try {
     echo json_encode(
         $rubricas,
         JSON_UNESCAPED_UNICODE
-        |
-        JSON_PRETTY_PRINT
+            |
+            JSON_PRETTY_PRINT
     );
-
-
 } catch (PDOException $e) {
 
     http_response_code(500);
@@ -392,13 +390,13 @@ try {
     echo json_encode(
         [
             'error' =>
-                'Erro ao consultar a base de dados.',
+            'Erro ao consultar a base de dados.',
 
             'details' =>
-                $e->getMessage()
+            $e->getMessage()
         ],
         JSON_UNESCAPED_UNICODE
-        |
-        JSON_PRETTY_PRINT
+            |
+            JSON_PRETTY_PRINT
     );
 }

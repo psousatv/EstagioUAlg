@@ -1,6 +1,6 @@
 <?php
 //session_start();
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 $codigoProcesso = intval($_GET['codigoProcesso']);
 //$q = $_GET['q'];
@@ -16,8 +16,8 @@ $processoGarantias = "SELECT
                     (ROUND(SUM(fact_duovalor), 2) + ROUND(SUM(fact_garban), 2)) -
                     (ROUND(SUM(fact_duopaga), 2) + ROUND(SUM(fact_garbanpaga), 2)) AS cativo 
                     FROM factura
-                    WHERE fact_proces_check = '" .$codigoProcesso. "'
-                    GROUP BY fact_proces_check" ;
+                    WHERE fact_proces_check = '" . $codigoProcesso . "'
+                    GROUP BY fact_proces_check";
 
 $stmt = $myConn->query($processoGarantias);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -34,16 +34,15 @@ echo "
     <th>Reduções</th>
     <th>Devolvido</th>
   </tr>";
-foreach($data as $row)
-{
+foreach ($data as $row) {
   echo "
     <tr>
-      <td class='bg-warning'  style='text-align:left'>" .number_format($row['cativo'], 2, ',', '.'). "</td>
-      <td  style='text-align:right'>" .number_format($row['gb'], 2, ',', '.'). "</td>
-      <td  style='text-align:right'>" .number_format($row['duo'], 2, ',', '.'). "</td>
-      <td  style='text-align:right'>" .number_format($row['outros'], 2, ',', '.'). "</td>
-      <td  style='text-align:right'>" .number_format($row['gbReducao'], 2, ',', '.'). "</td>
-      <td  style='text-align:right'>" .number_format($row['duoDevolve'], 2, ',', '.'). "</td>
+      <td class='bg-warning'  style='text-align:left'>" . number_format($row['cativo'], 2, ',', '.') . "</td>
+      <td  style='text-align:right'>" . number_format($row['gb'], 2, ',', '.') . "</td>
+      <td  style='text-align:right'>" . number_format($row['duo'], 2, ',', '.') . "</td>
+      <td  style='text-align:right'>" . number_format($row['outros'], 2, ',', '.') . "</td>
+      <td  style='text-align:right'>" . number_format($row['gbReducao'], 2, ',', '.') . "</td>
+      <td  style='text-align:right'>" . number_format($row['duoDevolve'], 2, ',', '.') . "</td>
     </tr>";
 };
 echo "</table>";

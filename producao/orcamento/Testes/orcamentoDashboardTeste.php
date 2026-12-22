@@ -5,7 +5,7 @@
 // Recolha de dados sem cálculos financeiros
 // ==========================================================
 
-include "../../../global/config/dbConn.php";
+include "../../../global/config/mysqlConnect.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -15,7 +15,8 @@ try {
     // FUNÇÃO DE CONSULTA
     // ======================================================
 
-    function consultar($conn, $sql) {
+    function consultar($conn, $sql)
+    {
 
         $stmt = $conn->prepare($sql);
         $stmt->execute();
@@ -194,8 +195,6 @@ try {
         'faturas'    => $faturas
 
     ], JSON_UNESCAPED_UNICODE);
-
-
 } catch (PDOException $e) {
 
     http_response_code(500);
