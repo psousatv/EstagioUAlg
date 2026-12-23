@@ -14,7 +14,7 @@ $sqlCandidaturas = "SELECT
                     LEFT JOIN candidaturas_avisos ca ON ca.cand_aviso = cs.candsub_aviso
                     WHERE cs.candsub_codigo LIKE '%" . $itemProcurado . "%'";
 
-$stmt = $myConn->query($sqlCandidaturas);
+$stmt = $mysqlConn->query($sqlCandidaturas);
 $Candidaturas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Logotipo da Candidatura
@@ -42,7 +42,7 @@ $sqlProcessosCandidatura = "SELECT *,
                             AND proces_report_valores = 1
                             ORDER BY proces_estado_nome ASC";
 
-$stmt = $myConn->query($sqlProcessosCandidatura);
+$stmt = $mysqlConn->query($sqlProcessosCandidatura);
 $processosCandidatura = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $sqlValoresCandidatura = "SELECT 
@@ -56,7 +56,7 @@ $sqlValoresCandidatura = "SELECT
                           WHERE historico_descr_cod IN (91, 92)
                           GROUP BY historico_proces_check, historico_num";
 
-$stmt = $myConn->query($sqlValoresCandidatura);
+$stmt = $mysqlConn->query($sqlValoresCandidatura);
 $valoresCandidatura = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Totais para o cabeçalho

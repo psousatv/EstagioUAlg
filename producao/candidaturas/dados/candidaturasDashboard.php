@@ -201,7 +201,7 @@ ORDER BY
     cs.candsub_programa,
     YEAR(cs.candsub_dt_inicio) DESC";
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Set the HTTP Content-Type header to indicate that the response is in JSON format

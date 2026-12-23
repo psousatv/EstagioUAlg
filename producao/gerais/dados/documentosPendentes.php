@@ -8,7 +8,7 @@ try {
 
     include "../../../global/config/mysqlConnect.php";
 
-    if (!isset($myConn)) {
+    if (!isset($mysqlConn)) {
         throw new Exception("Ligação PDO não encontrada.");
     }
 
@@ -38,7 +38,7 @@ try {
             AND h.historico_pendente_resolvido = :resolvido
             ORDER BY h.historico_pendente_motivo, e.ent_nome, h.historico_pendente_data";
 
-    $stmt = $myConn->prepare($sql);
+    $stmt = $mysqlConn->prepare($sql);
     $stmt->execute([
         ':hoje'    => date("Y-m-d"),
         ':pendente' => -1,

@@ -31,7 +31,7 @@ $sql = "SELECT
 //ORDER BY descr_cod ASC";
 
 // Preparar statement
-$stmt = $myConn->prepare($sql);
+$stmt = $mysqlConn->prepare($sql);
 
 // Criar array de parâmetros
 // Primeiro dois são o processo, depois vem todos os descr_cod

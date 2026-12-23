@@ -30,7 +30,7 @@ $sqlProcessosItemRubrica = "SELECT
                           AND proces_report_valores = 1 AND proces_orc_ano='" . $anoCorrente . "'
                           ORDER BY estado, dep_sigla, proces_nome ASC";
 
-$stmt = $myConn->query($sqlProcessosItemRubrica);
+$stmt = $mysqlConn->query($sqlProcessosItemRubrica);
 $processosItemRubrica = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $rows = count($processosItemRubrica);
 
@@ -43,7 +43,7 @@ $sqlOrcamentoItemRubrica = "SELECT
                         WHERE orc_rub_cod = '" . $orcamentoItem . "'
                         AND orc_ano='" . $anoCorrente . "'";
 
-$stmt = $myConn->query($sqlOrcamentoItemRubrica);
+$stmt = $mysqlConn->query($sqlOrcamentoItemRubrica);
 $totaisOrcamentoItemRubrica = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $totalOrcamentoItemRubrica = array_sum(array_column($totaisOrcamentoItemRubrica, "previsto"));

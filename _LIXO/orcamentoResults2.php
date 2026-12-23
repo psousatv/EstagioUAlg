@@ -37,10 +37,10 @@ $sqlOrcamentoItemRubrica = "SELECT
                           GROUP BY regime
                           ORDER BY regime, descritivo";
 
-//$stmt1 = $myConn->query($sqlOrcamentoItemRubrica);
+//$stmt1 = $mysqlConn->query($sqlOrcamentoItemRubrica);
 //$orcamentoItemRubrica = $stmt1->fetchAll(PDO::FETCH_ASSOC);
 
-$stmtOrc = $myConn->prepare($sqlOrcamentoItemRubrica);
+$stmtOrc = $mysqlConn->prepare($sqlOrcamentoItemRubrica);
 $stmtOrc->bindParam(':orcamentoItem', $orcamentoItem);
 $stmtOrc->bindParam(':anoCorrente', $anoCorrente);
 $stmtOrc->execute();

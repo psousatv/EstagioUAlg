@@ -35,7 +35,7 @@ if ($nomeProcesso) {
               AND proces_report_valores > 0
               ORDER BY proces_nome, ent_nif DESC";
 
-    $stmt = $myConn->prepare($query);
+    $stmt = $mysqlConn->prepare($query);
     $stmt->execute([':valor' => "%$nomeProcesso%"]);
     gerarTabelaProcessos($stmt->fetchAll(PDO::FETCH_ASSOC));
 } elseif ($nomeFornecedor) {
@@ -45,7 +45,7 @@ if ($nomeProcesso) {
               WHERE ent_nome LIKE :valor
               ORDER BY proces_nome ASC";
 
-    $stmt = $myConn->prepare($query);
+    $stmt = $mysqlConn->prepare($query);
     $stmt->execute([':valor' => "%$nomeFornecedor%"]);
     gerarTabelaProcessos($stmt->fetchAll(PDO::FETCH_ASSOC));
 } elseif ($encomendaFornecedor) {
@@ -56,7 +56,7 @@ if ($nomeProcesso) {
               WHERE historico_num LIKE :encomenda
               ORDER BY proces_nome ASC";
 
-    $stmt = $myConn->prepare($query);
+    $stmt = $mysqlConn->prepare($query);
     $stmt->execute([':encomenda' => "%$encomendaFornecedor%"]);
     gerarTabelaProcessos($stmt->fetchAll(PDO::FETCH_ASSOC));
 }

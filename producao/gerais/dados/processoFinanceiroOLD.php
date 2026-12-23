@@ -42,7 +42,7 @@ try {
         'pp_proces_check'
     );
 
-    $stmtPrev = $myConn->prepare($sqlPrevisto);
+    $stmtPrev = $mysqlConn->prepare($sqlPrevisto);
     $stmtPrev->bindParam(':codigoProcesso', $codigoProcesso, PDO::PARAM_INT);
     $stmtPrev->execute();
     $previsao = $stmtPrev->fetchAll(PDO::FETCH_ASSOC);
@@ -62,7 +62,7 @@ try {
         'fact_proces_check'
     );
 
-    $stmtReal = $myConn->prepare($sqlRealizado);
+    $stmtReal = $mysqlConn->prepare($sqlRealizado);
     $stmtReal->bindParam(':codigoProcesso', $codigoProcesso, PDO::PARAM_INT);
     $stmtReal->execute();
     $realizado = $stmtReal->fetchAll(PDO::FETCH_ASSOC);

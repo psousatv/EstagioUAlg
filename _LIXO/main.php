@@ -14,7 +14,7 @@ GROUP BY contrato ';
 //IF(SUM(proces_val_faturacao) = 0 OR SUM(proces_val_adjudicacoes) = 0, 0, ROUND((SUM(proces_val_faturacao) / SUM(proces_val_adjudicacoes))*100, 2)) AS percent
 
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Set the HTTP Content-Type header to indicate that the response is in JSON format

@@ -46,7 +46,7 @@ try {
         WHERE rub_cod = :itemProcurado
     ";
 
-    $stmtRubrica = $myConn->prepare($sqlRubrica);
+    $stmtRubrica = $mysqlConn->prepare($sqlRubrica);
     $stmtRubrica->execute([
         ':itemProcurado' => $itemProcurado
     ]);
@@ -85,7 +85,7 @@ try {
             orc_tipo
     ";
 
-    $stmtOrcamentos = $myConn->prepare($sqlOrcamentos);
+    $stmtOrcamentos = $mysqlConn->prepare($sqlOrcamentos);
     $stmtOrcamentos->execute([
         ':itemProcurado' => $itemProcurado,
         ':anoCorrente'   => $anoCorrente,
@@ -124,7 +124,7 @@ try {
         ORDER BY p.proces_nome
     ";
 
-    $stmtProcessos = $myConn->prepare($sqlProcessos);
+    $stmtProcessos = $mysqlConn->prepare($sqlProcessos);
     $stmtProcessos->execute([
         ':itemProcurado' => $itemProcurado,
         ':anoCorrente'   => $anoCorrente,
@@ -154,7 +154,7 @@ try {
         GROUP BY h.historico_proces_check
     ";
 
-    $stmtAdjudicados = $myConn->prepare($sqlAdjudicados);
+    $stmtAdjudicados = $mysqlConn->prepare($sqlAdjudicados);
     $stmtAdjudicados->execute([
         ':itemProcurado' => $itemProcurado,
         ':anoCorrente'   => $anoCorrente,
@@ -198,7 +198,7 @@ try {
             f.fact_num
     ";
 
-    $stmtFaturas = $myConn->prepare($sqlFaturas);
+    $stmtFaturas = $mysqlConn->prepare($sqlFaturas);
     $stmtFaturas->execute([
         ':itemProcurado' => $itemProcurado,
         ':anoCorrente'   => $anoCorrente,

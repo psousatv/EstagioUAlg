@@ -13,7 +13,7 @@ try {
      * ==================================================
      */
 
-    $api = new AquisicoesAPI($myConn);
+    $api = new AquisicoesAPI($mysqlConn);
 
 
     /*

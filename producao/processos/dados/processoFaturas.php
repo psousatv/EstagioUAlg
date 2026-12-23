@@ -41,7 +41,7 @@ $sql = "
         fact_auto_num DESC
 ";
 
-$stmt = $myConn->prepare($sql);
+$stmt = $mysqlConn->prepare($sql);
 
 $stmt->execute([
     ':codigoProcesso' => $codigoProcesso

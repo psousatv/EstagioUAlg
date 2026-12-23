@@ -26,7 +26,7 @@ $sqlProcessosItemRubrica = "SELECT
                           AND proces_report_valores = 1 AND po_orc_ano=YEAR(NOW())
                           ORDER BY dep_sigla, proces_nome ASC";
 
-$stmt = $myConn->query($sqlProcessosItemRubrica);
+$stmt = $mysqlConn->query($sqlProcessosItemRubrica);
 $processosItemRubrica = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 //foreach($procesosOrcamento as $key) {
@@ -51,7 +51,7 @@ $sqlTotaisItemRubrica = "SELECT
                         WHERE po_orc_rub_cod = '" . $orcamentoItem . "'
                         AND po_orc_ano=YEAR(NOW())";
 
-$stmt = $myConn->query($sqlTotaisItemRubrica);
+$stmt = $mysqlConn->query($sqlTotaisItemRubrica);
 $totaisItemRubrica = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 

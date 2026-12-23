@@ -19,7 +19,7 @@ $processoGarantias = "SELECT
                     WHERE fact_proces_check = '" . $codigoProcesso . "'
                     GROUP BY fact_proces_check";
 
-$stmt = $myConn->query($processoGarantias);
+$stmt = $mysqlConn->query($processoGarantias);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Valores Descontados na Faturação

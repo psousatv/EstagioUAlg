@@ -578,7 +578,7 @@ function gerarHTMLStepper(array $pontos, array $ctx): void
 /**
  * 🚀 EXECUÇÃO
  */
-$resultados = buscarResultados($myConn, $codigoProcesso, $descritivos);
+$resultados = buscarResultados($mysqlConn, $codigoProcesso, $descritivos);
 
 $ctx = criarContexto($resultados);
 

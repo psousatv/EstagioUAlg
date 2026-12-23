@@ -28,13 +28,13 @@ try {
     if (!($cfg['autorizar'])($codigo)) docErro(403, 'Acesso documental não autorizado.');
     header('Cache-Control: private, no-store');
     header('X-Content-Type-Options: nosniff');
-    $pk = $myConn->query("SHOW KEYS FROM historico WHERE Key_name='PRIMARY'")->fetchAll(PDO::FETCH_ASSOC);
+    $pk = $mysqlConn->query("SHOW KEYS FROM historico WHERE Key_name='PRIMARY'")->fetchAll(PDO::FETCH_ASSOC);
     $col = count($pk) === 1 ? $pk[0]['Column_name'] : '';
     if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $col)) docErro(503, 'Chave do histórico por configurar.');
     $join = ' FROM processo_documentos d INNER JOIN historico h ON h.`' . $col . '`=d.doc_historico_key AND h.historico_proces_check=d.doc_processo ';
     $acao = $_GET['acao'] ?? 'listar';
     if ($acao === 'listar') {
-        $s = $myConn->prepare('SELECT d.*' . $join . 'WHERE d.doc_processo=? AND d.doc_ativo=1 ORDER BY d.doc_principal DESC,d.doc_id');
+        $s = $mysqlConn->prepare('SELECT d.*' . $join . 'WHERE d.doc_processo=? AND d.doc_ativo=1 ORDER BY d.doc_principal DESC,d.doc_id');
         $s->execute([$codigo]);
         $out = [];
         foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $d) {
@@ -47,7 +47,7 @@ try {
     }
     if ($acao !== 'visualizar') docErro(400, 'Ação inválida.');
     $id = docId($_GET['id'] ?? null);
-    $s = $myConn->prepare('SELECT d.*' . $join . 'WHERE d.doc_id=? AND d.doc_processo=? AND d.doc_ativo=1');
+    $s = $mysqlConn->prepare('SELECT d.*' . $join . 'WHERE d.doc_id=? AND d.doc_processo=? AND d.doc_ativo=1');
     $s->execute([$id, $codigo]);
     $d = $s->fetch(PDO::FETCH_ASSOC);
     if (!$d || !($path = docPath($cfg, $d))) docErro(404, 'Documento indisponível.');

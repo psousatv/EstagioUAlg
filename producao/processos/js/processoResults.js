@@ -1,6 +1,356 @@
+// ============================================================================
+// Regras do módulo Processos — dados JSON, sem dependências DOM.
+// ============================================================================
+const processoTexto = v => String(v ?? "");
+const processoNumero = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+const processoMoeda = v => new Intl.NumberFormat("de-DE", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2
+}).format(processoNumero(v)) + "€";
+
+// Utilizar dias de calendário (UTC), sem efeitos da mudança da hora legal.
+function processoDataUTC(v) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[ T])/.exec(processoTexto(v));
+  if (!match || match[1] === "0000") return null;
+  const [ano, mes, dia] = match.slice(1).map(Number);
+  const d = new Date(Date.UTC(ano, mes - 1, dia));
+  return d.getUTCFullYear() === ano && d.getUTCMonth() === mes - 1 &&
+    d.getUTCDate() === dia ? d : null;
+}
+
+function criarContexto(resultados, p, valores21) {
+  const obter = codigo => resultados.find(r => Number(r.codigo) === codigo);
+  const valor4 = obter(4)?.valor_documento;
+  const valorMovimento4 = valor4 == null ? null : processoNumero(valor4);
+  const data = codigo => obter(codigo)?.data_documento || null;
+  const erro = valorMovimento4 === null || valorMovimento4 === 0;
+  return {
+    regime: p.proced_regime ?? null,
+    procedimento: p.proced_escolha ?? null,
+    contrato: p.proced_contrato ?? null,
+    movimentos: [...new Set(resultados.map(r => Number(r.codigo)))],
+    valorMovimento4,
+    // Preservar a soma de TODAS as ocorrências, não apenas a mais recente.
+    valorMovimento21: Math.trunc(valores21.reduce((total, v) => total + processoNumero(v), 0)),
+    erro,
+    mensagem: erro ? "Início de Procedimento inexistente nos movimentos do processo." : null,
+    nome: processoTexto(p.proces_padm) + "-" + processoTexto(p.proces_nome),
+    resumo: p.proces_obs ?? null,
+    candidatura: p.proces_cand ?? null,
+    cpv1: processoTexto(p.proces_18cpv1) + " - " + processoTexto(p.cpv1_nome),
+    cpv2: processoTexto(p.proces_18cpv2) + " - " + processoTexto(p.cpv2_nome),
+    prazo: p.proces_prz_exec == null ? null : Math.trunc(processoNumero(p.proces_prz_exec)),
+    data14: data(14),
+    data18: data(18),
+    data60: data(60)
+  };
+}
+
+function calcularDataTermoPrevisto(ctx) {
+  if (!ctx.prazo) return null;
+  const d18 = processoDataUTC(ctx.data18);
+  const d60 = processoDataUTC(ctx.data60);
+  const d14 = processoDataUTC(ctx.data14);
+  let base;
+  if (ctx.contrato === "Empreitada") {
+    if (!d18) return null;
+    base = d60 && d60 > d18 ? d60 : d18;
+  } else {
+    base = d18 || d14;
+  }
+  if (!base) return null;
+  base.setUTCDate(base.getUTCDate() + ctx.prazo + (ctx.valorMovimento21 || 0));
+  return Number.isFinite(base.getTime()) ? base.toISOString().slice(0, 10).split("-").reverse().join("-") : null;
+}
+
+function definirFases(ctx) {
+  const fasesBase = {
+    "Aquisição de Serviços": [1, 4, 5, 10, 13, 14, 16, 17, 19, 28],
+    "Aquisição de Bens": [1, 4, 5, 10, 13, 14, 16, 17, 19, 27],
+    "Empreitada": [1, 4, 5, 10, 13, 14, 16, 17, 18, 19, 26, 29, 30]
+  };
+  const dispensas = {
+    "Ajuste Direto Simplificado": [5, 11, 12, 13, 18, 19, 26, 27, 28, 29, 30],
+    "Aquisição de Serviços": [11, 12, 26, 27, 29, 30],
+    "Aquisição de Bens": [11, 12, 26, 28, 29, 30],
+    "Empreitada": [11, 12, 27, 28]
+  };
+  if (ctx.erro) return [[], {erro: true, mensagem: ctx.mensagem}];
+  let fases = Object.hasOwn(fasesBase, ctx.contrato) ? fasesBase[ctx.contrato] : [];
+  if (ctx.valorMovimento4 != null && ctx.valorMovimento4 < 10000) {
+    fases = fases.filter(c => ![16, 17].includes(c));
+  }
+  const excluidos = Object.hasOwn(dispensas, ctx.procedimento) ? dispensas[ctx.procedimento] : [];
+  return [fases.filter(c => !excluidos.includes(c)), null];
+}
+
+function filtrarPontosControle(resultados, fases) {
+  return resultados.filter(r => fases.includes(Number(r.codigo))).map(r => ({
+    codigo: Number(r.codigo),
+    documento: r.documento,
+    data_doc: r.data_documento,
+    data_val: r.data_validacao_documento,
+    refer: r.referencias,
+    notas: r.notas,
+    valor: r.valor_documento
+  }));
+}
+
+function obterFases(dados) {
+  if (dados.erros?.fases) return {erro: dados.erros.fases, pontos: [], contexto: {}};
+  const resultados = dados.resultados || [];
+  const contexto = criarContexto(resultados, dados.processo, dados.valoresMovimento21 || []);
+  const [fases, erro] = definirFases(contexto);
+  if (erro) return {erro: erro.mensagem, pontos: [], contexto};
+  return {pontos: filtrarPontosControle(resultados, fases), contexto};
+}
+
+function calcularStepper(pontos, ctx) {
+  const termo = calcularDataTermoPrevisto(ctx);
+  const codigosTermo = [26, 27, 28];
+  const existeTermo = pontos.some(p => codigosTermo.includes(p.codigo) && processoDataUTC(p.data_doc));
+  let apresentado = false;
+  return pontos.map((p, i) => {
+    let documento = p.documento, status = "nulo", dias = "";
+    if (!existeTermo && !apresentado && codigosTermo.includes(p.codigo)) {
+      documento = "Termo Previsto";
+      dias = termo || "";
+      apresentado = true;
+    } else if (processoDataUTC(p.data_doc)) {
+      status = "conforme";
+      const atual = processoDataUTC(p.data_val);
+      const anterior = processoDataUTC(pontos[i - 1]?.data_val);
+      if (atual && anterior) {
+        dias = Math.abs(atual - anterior) / 86400000;
+        if (p.documento === "BaseGov" && dias > 20) status = "desconforme";
+      }
+    }
+    return {...p, documento, status, dias};
+  });
+}
+
+function classificarHistorico(dados) {
+  const grupos = {
+    "Enquadramento": [0, 1, 2, 3, 51, 52, 53, 54],
+    "Procedimento": [4, 5, 6, 7, 8, 10, 11, 12, 80, 81, 82],
+    "Adjudicação": [13, 14, 44],
+    "Contrato": [16, 17, 19, 40],
+    "Preparação da execução": [60, 61, 62, 63, 64],
+    "Execução": [9, 18, 21, 22, 24, 55],
+    "Financiamento": [91, 92],
+    "Garantia": [25, 26, 27, 28, 30, 40, 41, 42, 43],
+    "Contas finais": [23, 29]
+  };
+  return {
+    fases: [...Object.keys(grupos), "Outros movimentos"],
+    movimentos: (dados.movimentos || []).map(m => {
+      const fases = Object.entries(grupos).filter(([, codigos]) =>
+        codigos.includes(Number(m.historico_descr_cod))).map(([nome]) => nome);
+      return {...m, fases: fases.length ? fases : ["Outros movimentos"]};
+    })
+  };
+}
+
+// ============================================================================
+// Apresentação — os valores da BD são inseridos exclusivamente como texto.
+// ============================================================================
+function processoElemento(tag, classe = "", texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto !== undefined) el.textContent = processoTexto(texto);
+  return el;
+}
+
+function processoConsulta(valor, callback) {
+  const mark = processoElemento("mark", "bg-warning");
+  const i = processoElemento("i", "fa-solid fa-binoculars");
+  i.tabIndex = 0;
+  i.setAttribute("role", "button");
+  i.setAttribute("aria-label", "Consultar informação");
+  const executar = () => callback(Math.trunc(processoNumero(valor)));
+  i.addEventListener("click", executar);
+  i.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); executar(); }
+  });
+  mark.append(i);
+  return mark;
+}
+
+function processoQuadro(titulo, classes, cor, linhas) {
+  const fieldset = processoElemento("fieldset", "border p-3 mb-3 resumo-quadro " + classes);
+  fieldset.append(processoElemento("legend", "badge bg-" + cor + " text-white", titulo));
+  const row = processoElemento("div", "row small text-justify");
+  for (const [label, texto, corTexto, acao] of linhas) {
+    const cls = corTexto ? " text-" + corTexto : "";
+    const nome = processoElemento("div", "col-md-2" + cls);
+    nome.append(processoElemento("b", "", label));
+    const valor = processoElemento("div", "col-md-10" + cls, texto);
+    if (acao) valor.append(document.createTextNode(" "), acao);
+    row.append(nome, valor);
+  }
+  fieldset.append(row);
+  return fieldset;
+}
+
+function renderResumo(host, p) {
+  const t = k => processoTexto(p[k]);
+  const m = k => processoMoeda(p[k]);
+  const consulta = k => processoConsulta(p[k], redirectInformacoesCPV);
+  host.replaceChildren(
+    processoQuadro("Dados Genéricos do Processo", "resumo-dados", "primary", [
+      ["Registo/Aprovado: ", t("proces_data_enquadramento") + "/" + t("proces_data_aprovacao"), "primary"],
+      ["Proc. Administrativo: ", t("proces_padm"), "primary"],
+      ["Identificação: ", "(" + t("proces_check") + ") - " + t("proces_nome")],
+      ["Descrição: ", t("proces_obs")],
+      ["Adjudicatária: ", "(" + t("ent_cod") + ") " + t("ent_nome") + " [" + t("ent_nif") + "] - [" + t("ent_alvara") + "]", "primary", consulta("proces_check")],
+      ["Consignação: ", t("proces_data_csgn"), "primary"],
+      ["Estado: ", t("proces_estado_nome") + ": " + t("proces_data_adjudicacao") + " - " + m("proces_val_adjudicacoes")],
+      ["Prazo de Execução: ", t("proces_prz_exec") + " dias - " + Math.round(processoNumero(p.proces_prz_exec) / 30) + " mes(es)"]
+    ]),
+    processoQuadro("Enquadramento Legal", "resumo-legal", "secondary", [
+      ["Regime: ", t("proced_regime") + " - " + t("proces_data_pub_se") + " [" + t("proces_linha_se") + "]", "primary"],
+      ["Contrato: ", t("proced_contrato")],
+      ["Procedimento: ", t("proced_escolha") + " - Limite: " + m("proced_limite"), "primary", consulta("proces_proced_cod")],
+      ["CPV Principal: ", t("proces_18cpv1") + " - " + t("cpv1_nome") + " - [" + t("cpv1_referencia") + "]", "primary", consulta("proces_18cpv1")],
+      ["CPV Secundário: ", t("proces_18cpv2") + " - " + t("cpv2_nome")],
+      ["Valor Base: ", m("proces_val_base"), "primary"],
+      ["Valor Máximo: ", m("proces_val_max")]
+    ]),
+    processoQuadro("Orçamento", "resumo-orcamento", "info", [
+      ["Departamento: ", t("dep_nome") + " [" + t("dep_sigla") + "]", "primary"],
+      ["Orçamento: ", t("proces_orc_ano") + " [" + t("proces_linha_orc") + "]", "primary"],
+      ["Área de Atuação: ", t("proces_orc_actividade"), "primary"],
+      ["Rubrica: ", "[" + t("proces_rub_cod") + "] - " + t("proces_orc_rubrica"), "primary",
+        processoConsulta(p.proces_rub_cod, codigo => redirectOrcamento(codigo))]
+    ]),
+    processoQuadro("Financiamento", "resumo-financiamento", "success", [
+      ["Financiado: ", t("proces_cand") + " - Contrato: " + t("proces_cand_cnt"), "primary"],
+      ["Aprovado: ", m("proces_cand_elegivel"), "primary"],
+      ["AutoFinanciamento: ", m("proces_cand_nao_elegivel")],
+      ["Faturado: ", m("proces_val_faturacao")],
+      ["Pedido", m("proces_cand_fundo"), "primary"],
+      ["Reembolsado: ", m("proces_cand_recebido"), "success"]
+    ])
+  );
+}
+
+function renderCCP(host, p) {
+  host.replaceChildren();
+  for (const [label, key] of [["Regime", "proced_regime"], ["Contrato", "proced_contrato"], ["Procedimento", "proced_escolha"]]) {
+    host.append(processoElemento("div", "badge bg-warning", label + ": " + processoTexto(p[key])),
+      document.createElement("br"));
+  }
+}
+
+function processoCard(titulo, classes, cabecalho, listaClasse) {
+  const card = processoElemento("div", "card resumo-quadro " + classes);
+  const header = processoElemento("div", "card-header " + cabecalho, titulo);
+  const body = processoElemento("div", "card-body");
+  const lista = processoElemento("ul", listaClasse);
+  body.append(lista);
+  card.append(header, body);
+  return {card, lista};
+}
+
+function renderRelacoes(host, p, relacoes, erro) {
+  const t = k => processoTexto(p[k]);
+  const validacao = processoCard("Validação de Faturas", "resumo-validacao", "bg-danger text-white", "list-group small");
+  const linha = (label, texto) => {
+    const li = processoElemento("li");
+    li.append(processoElemento("span", "", label), document.createTextNode(" " + texto));
+    validacao.lista.append(li);
+    return li;
+  };
+  const negrito = texto => {
+    const li = processoElemento("li");
+    li.append(processoElemento("b", "", texto));
+    validacao.lista.append(li);
+  };
+  linha("Departamento que orçamentou a compra:", t("dep_sigla"));
+  linha("Atividade:", t("proces_orc_actividade"));
+  linha("Orçamento na Rubrica:", t("proces_linha_orc") + ", " + t("proces_orc_rubrica"));
+  const setores = linha("Setores Especiais:", t("proces_linha_se"));
+  if (p.proces_data_pub_se) setores.append(document.createTextNode(" "),
+    processoElemento("a", "", "Publicado no sítio da Taviraverde a"),
+    document.createTextNode(" " + t("proces_data_pub_se")));
+  if (!["AA - Águas de Abastecimento", "AR - Águas Residuais"].includes(p.proces_orc_actividade)) {
+    negrito("Para a aquisição deve indicar a Atividade (AA ou ARD): ");
+  }
+  negrito("Recepção/Execução: Em Curso / Encerrada / Terminada, a aguardar fatura final.");
+  negrito("Documento em condições de liquidar: A indicar superiormente / Em condições de liquidar.");
+  linha("Fundos Comunitários:", t("proces_cand") + " " + t("proces_cand_cnt"));
+
+  const relacionados = processoCard("Processos Relacionados (" + (erro ? "—" : relacoes.length) + ")",
+    "resumo-relacoes", "bg-warning", "list-group");
+  if (erro) relacionados.lista.append(processoElemento("li", "list-group-item text-danger", erro));
+  for (const r of relacoes) {
+    const li = processoElemento("li", "list-group-item");
+    li.append(processoElemento("span", "badge bg-info text-white", r.proces_estado_nome),
+      document.createTextNode(" " + processoTexto(r.proces_nome)));
+    const codigo = processoTexto(r.proces_rel_sec);
+    if (/^[1-9]\d*$/.test(codigo)) {
+      li.tabIndex = 0;
+      li.setAttribute("role", "link");
+      li.addEventListener("click", () => redirectProcesso(codigo));
+      li.addEventListener("keydown", e => {
+        if (e.key === "Enter") redirectProcesso(codigo);
+      });
+    }
+    relacionados.lista.append(li);
+  }
+  host.replaceChildren(validacao.card, relacionados.card);
+}
+
+function gerarHTMLStepper(host, fases) {
+  if (fases.erro) {
+    host.replaceChildren(processoElemento("div", "alert alert-warning", fases.erro));
+    return;
+  }
+  const wrapper = processoElemento("div", "stepper-wrapper");
+  for (const [i, p] of calcularStepper(fases.pontos, fases.contexto).entries()) {
+    const item = processoElemento("div", "stepper-item " + p.status);
+    const counter = processoElemento("div", "step-counter position-relative", i + 1);
+    counter.tabIndex = 0;
+    counter.setAttribute("role", "button");
+    const title = "[E:" + processoTexto(p.data_doc) + " - V:" + processoTexto(p.data_val) + "] - " + processoTexto(p.notas);
+    counter.title = title;
+    // Compatibilidade com popovers Bootstrap 4/5; conteúdo sempre texto.
+    counter.setAttribute("data-bs-toggle", "popover");
+    counter.setAttribute("data-bs-trigger", "focus");
+    counter.setAttribute("data-bs-placement", "top");
+    counter.setAttribute("data-bs-content", processoTexto(p.data_val));
+    if (p.dias !== "") {
+      counter.append(processoElemento("span",
+        "badge rounded-pill bg-" + (p.status === "desconforme" ? "danger" : "info") +
+        " text-white badge-notification position-absolute mt-n4 ml-4", p.dias));
+    }
+    const label = processoElemento("div", "step-name badge bg-" +
+      ({conforme: "success", desconforme: "danger", nulo: "secondary"}[p.status]) +
+      " text-white", p.documento);
+    item.append(counter, label);
+    wrapper.append(item);
+  }
+  host.replaceChildren(wrapper);
+  // Inicialização após inserção assíncrona; não depende do carregamento inicial.
+  try {
+    if (window.jQuery?.fn?.popover) {
+      window.jQuery(wrapper).find("[data-bs-toggle=popover]").popover({
+        trigger: "focus", placement: "top", html: false,
+        content() { return this.getAttribute("data-bs-content"); }
+      });
+    } else if (window.bootstrap?.Popover) {
+      wrapper.querySelectorAll("[data-bs-toggle=popover]").forEach(el =>
+        window.bootstrap.Popover.getOrCreateInstance(el, {html: false}));
+    }
+  } catch (e) {
+    console.warn("Popover indisponível:", e); // title mantém informação acessível.
+  }
+}
+
 let processoCodigo = new URLSearchParams(location.search).get("codigoProcesso");
 const pedidos = new Map();
+// Compatibilidade com processoFaturas.php, componente legado independente.
 function carregar(nome, id) {
+  if (nome !== "processoFaturas" || id !== "lstFaturas") return Promise.reject(new Error("Componente inválido."));
   const host = document.getElementById(id);
   if (!host) return Promise.resolve();
   if (!pedidos.has(id)) {
@@ -31,8 +381,24 @@ function carregar(nome, id) {
 }
 let dadosIniciais = null;
 let pedidoInicial = null;
+async function obterJSONProcesso(acao = "inicial") {
+  const resposta = await fetch("dados/processoResults.php?" +
+    new URLSearchParams({codigoProcesso: processoCodigo, acao}), {
+    cache: "no-store", headers: {Accept: "application/json"}
+  });
+  const json = await resposta.json();
+  if (!resposta.ok || !json.success) throw new Error(json.message || "Erro ao carregar processo.");
+  return json;
+}
+
 function obterInicial() {
-  if (!pedidoInicial) pedidoInicial = fetch("dados/processoResults.php?" + new URLSearchParams({codigoProcesso: processoCodigo, acao:"inicial"}), {cache:"no-store"}).then(async r=>{ const j=await r.json(); if(!r.ok || !j.success) throw new Error(j.message || "Erro ao carregar processo"); return dadosIniciais=j.data; }).catch(e=>{pedidoInicial=null; throw e;});
+  if (!pedidoInicial) {
+    pedidoInicial = obterJSONProcesso().then(({data}) => {
+      // Manter a interface fases/contexto/pontos para relatórios JS.
+      dadosIniciais = {...data, fases: obterFases(data)};
+      return dadosIniciais;
+    }).catch(e => { pedidoInicial = null; throw e; });
+  }
   return pedidoInicial;
 }
 function processoSelected() {
@@ -46,9 +412,26 @@ function processoSelected() {
   pedidoInicial = null;
   dadosIniciais = null;
   carregarCabecalhoProcesso();
-  const secoes = {lstResumo:"resumo",lstResumoCCP:"ccp",lstFasesProcesso:"milestones",lstRelacoes:"relacoes"};
-  Object.keys(secoes).forEach(id=>{const el=document.getElementById(id); if(el) el.textContent="A carregar…";});
-  obterInicial().then(d=>{Object.entries(secoes).forEach(([id,k])=>{const el=document.getElementById(id); if(el) el.innerHTML=d[k];}); configurarGeografia(d.processo); paginarRelacoes(); atualizarLayoutResumo();}).catch(e=>{Object.keys(secoes).forEach(id=>{const el=document.getElementById(id); if(el) el.textContent=e.message;});});
+  const secoes = ["lstResumo", "lstResumoCCP", "lstFasesProcesso", "lstRelacoes"];
+  secoes.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = "A carregar…";
+  });
+  obterInicial().then(d => {
+    const porId = id => document.getElementById(id);
+    renderResumo(porId("lstResumo"), d.processo);
+    renderCCP(porId("lstResumoCCP"), d.processo);
+    gerarHTMLStepper(porId("lstFasesProcesso"), d.fases);
+    renderRelacoes(porId("lstRelacoes"), d.processo, d.relacoes || [], d.erros?.relacoes);
+    configurarGeografia(d.processo, d.geografia);
+    paginarRelacoes();
+    atualizarLayoutResumo();
+  }).catch(e => {
+    secoes.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = e.message;
+    });
+  });
   const buttons = [...document.querySelectorAll("#tabMenu button")];
   buttons.forEach((b) => {
     const id = b.getAttribute("data-bs-target").slice(1);
@@ -126,9 +509,15 @@ async function Financeiro(codigo) {
 }
 
 async function carregarHistorico() {
-  const host=document.getElementById("lstHistorico"); if(!host || pedidos.has("lstHistorico")) return;
-  host.textContent="A carregar…";
-  pedidos.set("lstHistorico", fetch("dados/processoResults.php?"+new URLSearchParams({codigoProcesso:processoCodigo,acao:"historico"})).then(async r=>{const j=await r.json(); if(!r.ok || !j.success) throw Error(j.message); await renderHistorico(host,j.data);}).catch(e=>{pedidos.delete("lstHistorico");host.textContent=e.message || "Erro ao carregar histórico.";}));
+  const host = document.getElementById("lstHistorico");
+  if (!host || pedidos.has("lstHistorico")) return;
+  host.textContent = "A carregar…";
+  pedidos.set("lstHistorico", obterJSONProcesso("historico")
+    .then(({data}) => renderHistorico(host, classificarHistorico(data)))
+    .catch(e => {
+      pedidos.delete("lstHistorico");
+      host.textContent = e.message || "Erro ao carregar histórico.";
+    }));
 }
 async function carregarCabecalhoProcesso() {
   const host=document.getElementById("processoSelected"); if(!host) return;
@@ -234,8 +623,30 @@ async function renderHistorico(host, dados) {
   const moeda = v => v == null || v === '' || !Number.isFinite(Number(v)) ? '—' : new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'}).format(Number(v));
   const normal = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const el = (tag, cls, txt) => { const n=document.createElement(tag); if(cls)n.className=cls; if(txt!==undefined)n.textContent=txt; return n; };
-  host.innerHTML = `<div class="hist-kpis"></div><div class="hist-toolbar"><input class="form-control form-control-sm" type="search" placeholder="Pesquisar assunto, documento ou observações…" aria-label="Pesquisar histórico"><select class="form-control form-control-sm" aria-label="Ordenação"><option value="desc">Mais recentes</option><option value="asc">Mais antigos</option></select><div class="btn-group"><button type="button" class="btn btn-sm btn-primary" data-modo="cronologia">Cronologia</button><button type="button" class="btn btn-sm btn-outline-primary" data-modo="tabela">Tabela</button></div></div><div class="hist-layout"><aside class="hist-fases" aria-label="Fases do procedimento"></aside><section class="hist-conteudo"><div class="hist-contagem" aria-live="polite"></div><div class="hist-resultados"></div></section></div>`;
-  let fase='', modo='cronologia';
+  host.innerHTML = `
+                  <div class="hist-kpis"></div>
+                  <div class="hist-toolbar">
+                    <input class="form-control form-control-sm" 
+                                  type="search" 
+                                  placeholder="Pesquisar assunto, documento ou observações…" 
+                                  aria-label="Pesquisar histórico">
+                      <select class="form-control form-control-sm" aria-label="Ordenação">
+                        <option value="desc">Mais recentes</option>
+                        <option value="asc">Mais antigos</option>
+                      </select>
+                      <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-primary" data-modo="tabela">Tabela</button>  
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-modo="cronologia">Cronologia</button>
+                      </div>
+                  </div>
+                  <div class="hist-layout">
+                    <aside class="hist-fases" aria-label="Fases do procedimento"></aside>
+                      <section class="hist-conteudo">
+                        <div class="hist-contagem" aria-live="polite"></div>
+                        <div class="hist-resultados"></div>
+                      </section>
+                  </div>`;
+  let fase='', modo='tabela'; /*let fase='', modo='cronologia';*/
   const kpis=host.querySelector('.hist-kpis'), nav=host.querySelector('.hist-fases'), lista=host.querySelector('.hist-resultados'), pesquisa=host.querySelector('input'), ordem=host.querySelector('select');
   const ultimo=movimentos.map(m=>iso(m.historico_dataemissao)).filter(Boolean).sort().pop();
   const docs=new Set(movimentos.map(m=>[m.historico_doc,m.historico_num].filter(x=>String(x??'').trim()).join(' / ')).filter(Boolean));
@@ -286,4 +697,217 @@ async function renderHistorico(host, dados) {
   pesquisa.oninput=atualizar; ordem.onchange=atualizar;
   host.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;host.querySelectorAll('[data-modo]').forEach(x=>{x.classList.toggle('btn-primary',x===b);x.classList.toggle('btn-outline-primary',x!==b);x.setAttribute('aria-pressed',String(x===b));});atualizar();});
   atualizar();
+}
+
+// Relatório de fases: mesmo modelo de PDF, nova fonte de dados (sem API legada).
+async function criarPDFFasesProcesso() {
+  
+  const codigo = processoCodigo;
+  const { fases } = await obterInicial();
+  if (fases.erro) throw new Error(fases.erro);
+  const { pontos, contexto } = fases;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("p", "mm", "a4");
+
+
+    // -----------------------------
+    // Construção das linhas
+    // -----------------------------
+    const linhas = pontos.map(p => ([
+        p.documento,
+        processoDataUTC(p.data_doc) ? processoDataUTC(p.data_doc).toISOString().slice(0, 10).split("-").reverse().join("-") : "",
+        processoDataUTC(p.data_val) ? processoDataUTC(p.data_val).toISOString().slice(0, 10).split("-").reverse().join("-") : "",
+        p.refer ?? "",
+        p.notas ?? "",
+        processoMoeda(p.valor)
+    ]));
+
+    // -----------------------------
+    // Cabeçalho
+    // -----------------------------
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+
+    doc.text(
+        "Relatório das Fases do Processo",
+        15,
+        15
+    );
+
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+
+    let y = 24;
+
+    // Processo com quebra automática
+    const linhasProcesso = doc.splitTextToSize(
+        `Processo: ${contexto.nome ?? "-"}`, 180);
+    doc.text(linhasProcesso, 15, y);
+    y += linhasProcesso.length * 5;
+    
+    //Resumo
+    const linhasResumo = doc.splitTextToSize(`Resumo: ${contexto.resumo ?? "-"}`, 180);
+    doc.text(linhasResumo, 15, y);
+    
+    // Desce conforme o número de linhas do processo
+    y += linhasResumo.length * 5;
+    // Restantes informações
+    const info = [
+        `Candidatura: ${contexto.candidatura ?? "-"}`,
+        `Regime: ${contexto.regime ?? "-"}`,
+        `Contrato: ${contexto.contrato ?? "-"}`,
+        `Procedimento: ${contexto.procedimento ?? "-"}`,
+        `CPV Principal: ${contexto.cpv1 ?? "-"}`,
+        `CPV Secundário: ${contexto.cpv2 ?? "-"}`
+    ];
+
+    info.forEach(linha => {
+
+        doc.text(linha, 15, y);
+        y += 5;
+
+    });
+
+
+    // -----------------------------
+    // Tabela
+    // -----------------------------
+    doc.autoTable({
+
+        startY: y + 8,
+
+        theme: "grid",
+
+        head: [[
+            "Documento",
+            "Emissão",
+            "Validação",
+            "Referência",
+            "Notas",
+            "Valor"
+        ]],
+
+        body: linhas,
+
+        styles: {
+            font: "helvetica",
+            fontSize: 8,
+            cellPadding: 2,
+            valign: "middle",
+            overflow: "linebreak",
+            lineWidth: 0.1
+        },
+
+        headStyles: {
+            fillColor: [0, 102, 204],
+            textColor: 255,
+            fontStyle: "bold",
+            halign: "center",
+            valign: "middle"
+        },
+
+        alternateRowStyles: {
+            fillColor: [245, 245, 245]
+        },
+
+        columnStyles: {
+
+            // Documento
+            0: {cellWidth: 30},
+            // Emissão
+            1: {cellWidth: 22, halign: "center"},
+            // Validação
+            2: {cellWidth: 22, halign: "center"},
+            // Referência
+            3: {cellWidth: 35},
+            // Notas
+            4: {cellWidth: "auto"},
+            // Notas
+            5: {cellWidth: 25, halign: "right"}
+        },
+
+        margin: {
+            left: 10,
+            right: 10
+        },
+
+        didDrawPage: function () {
+
+            
+
+        }
+
+    });
+
+    // -----------------------------
+    // Footer: Página X de Y
+    // -----------------------------
+
+    const totalPaginas = doc.getNumberOfPages();
+    const altura = doc.internal.pageSize.height;
+    const largura = doc.internal.pageSize.width;
+
+    for (let i = 1; i <= totalPaginas; i++) {
+
+        doc.setPage(i);
+
+        doc.setDrawColor(180);
+
+        doc.line(
+            10,
+            altura - 12,
+            largura - 10,
+            altura - 12
+        );
+
+
+        doc.setFontSize(8);
+        doc.setTextColor(120);
+
+        // Data à esquerda
+        doc.text(
+            `Data: ${new Date().toLocaleDateString("pt-PT")}`,
+            10,
+            altura - 6
+        );
+
+
+        // Página X de Y à direita
+        doc.text(
+            `Página ${i} de ${totalPaginas}`,
+            largura - 10,
+            altura - 6,
+            {
+                align: "right"
+            }
+        );
+    }
+
+    return {
+      doc,
+      codigo
+  };
+}
+
+async function previewFasesProcesso() {
+  try {
+    const { doc } = await criarPDFFasesProcesso();
+    window.open(doc.output("bloburl"), "_blank");
+  } catch (erro) {
+    console.error(erro);
+    alert(erro.message || "Erro ao gerar o PDF.");
+  }
+}
+
+async function exportarFasesProcesso() {
+  try {
+    const { doc, codigo } = await criarPDFFasesProcesso();
+    doc.save(`Processo_${codigo}.pdf`);
+  } catch (erro) {
+    console.error(erro);
+    alert(erro.message || "Erro ao gerar o PDF.");
+  }
 }

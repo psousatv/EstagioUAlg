@@ -9,7 +9,7 @@ $query = 'SELECT proces_check, proces_padm, proces_nome
           WHERE proces_check ="' . $codigoProcesso . '"';
 
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 foreach ($data as $row) {

@@ -23,7 +23,7 @@ $mapaAutos = "SELECT
                 WHERE mt_check = '" . $codigoProcesso . "'
                 GROUP BY mt_item, mt_indexador ";
 
-$stmt = $myConn->query($mapaAutos);
+$stmt = $mysqlConn->query($mapaAutos);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 //Mapa Trabalhos

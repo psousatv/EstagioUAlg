@@ -59,19 +59,19 @@ $qryPlanoFaturas = '
 
 // Preparação e Execução das Queries
 // Processo
-$stmtProcesso = $myConn->prepare($qryProcesso);
+$stmtProcesso = $mysqlConn->prepare($qryProcesso);
 $stmtProcesso->execute([$codigoProcesso]);
 $processo = $stmtProcesso->fetchAll(PDO::FETCH_ASSOC);
 // Histórico
-$stmtHistorico = $myConn->prepare($qryHistorico);
+$stmtHistorico = $mysqlConn->prepare($qryHistorico);
 $stmtHistorico->execute([$codigoProcesso]);
 $historico = $stmtHistorico->fetchAll(PDO::FETCH_ASSOC);
 // Facturação
-$stmtFaturas = $myConn->prepare($qryFaturacao);
+$stmtFaturas = $mysqlConn->prepare($qryFaturacao);
 $stmtFaturas->execute([$codigoProcesso]);
 $faturas = $stmtFaturas->fetchAll(PDO::FETCH_ASSOC);
 // Plano de Facturação
-$stmtPlanoFaturas = $myConn->prepare($qryPlanoFaturas);
+$stmtPlanoFaturas = $mysqlConn->prepare($qryPlanoFaturas);
 $stmtPlanoFaturas->execute([$codigoProcesso]);
 $plano = $stmtPlanoFaturas->fetchAll(PDO::FETCH_ASSOC);
 

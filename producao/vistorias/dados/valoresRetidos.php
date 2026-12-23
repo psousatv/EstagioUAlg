@@ -30,7 +30,7 @@ $sqlOrcamentoItemRubrica = "SELECT
                           GROUP BY linha
                           ORDER BY orc_linha";
 
-$stmt1 = $myConn->query($sqlOrcamentoItemRubrica);
+$stmt1 = $mysqlConn->query($sqlOrcamentoItemRubrica);
 $orcamentoItemRubrica = $stmt1->fetchAll(PDO::FETCH_ASSOC);
 
 //Número de processos - Orçamento' na Rúbrica
@@ -60,7 +60,7 @@ $sqlProcessosOrcamentoItemRubrica = "SELECT
                                      WHERE proces_orcamento = orc_check
                                      ORDER BY designacao";
 
-$stmt3 = $myConn->query($sqlProcessosOrcamentoItemRubrica);
+$stmt3 = $mysqlConn->query($sqlProcessosOrcamentoItemRubrica);
 $processosOrcamentoItemRubrica = $stmt3->fetchAll(PDO::FETCH_ASSOC);
 
 //Procurar pelo reduce em PHP para filtrar

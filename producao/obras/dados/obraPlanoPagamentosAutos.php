@@ -17,7 +17,7 @@ $sqlPlanoPagamentosAutos = "SELECT
             WHERE pp_proces_check = '" . $codigoProcesso . "'";
 
 
-$stmt = $myConn->query($sqlPlanoPagamentosAutos);
+$stmt = $mysqlConn->query($sqlPlanoPagamentosAutos);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 header('Content-Type: application/json');

@@ -8,7 +8,7 @@ try {
 
     include "../../../global/config/mysqlConnect.php";
 
-    if (!isset($myConn)) {
+    if (!isset($mysqlConn)) {
         throw new Exception("Ligação PDO não encontrada.");
     }
 
@@ -33,7 +33,7 @@ try {
             AND h.historico_obs LIKE '*Programado*'
             ORDER BY e.ent_nome, h.historico_dataemissao";
 
-    $stmt = $myConn->prepare($sql);
+    $stmt = $mysqlConn->prepare($sql);
     $stmt->execute(['hoje' => date("Y-m-d")]);
     //$stmt->execute(['estado' => 'Em Curso',
     //                'reporta' => '1',

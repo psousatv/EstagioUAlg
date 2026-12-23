@@ -26,7 +26,7 @@ try {
     ORDER BY se_linha_se
     ";
 
-    $stmt = $myConn->prepare($sqlSetoresEspeciais);
+    $stmt = $mysqlConn->prepare($sqlSetoresEspeciais);
     $stmt->bindParam(':anoCorrente', $anoCorrente, PDO::PARAM_INT);
     $stmt->execute();
     $setoresEspeciais = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -51,7 +51,7 @@ try {
     ORDER BY s.se_linha_se, p.proces_nome
     ";
 
-    $stmtProc = $myConn->prepare($sqlProcessos);
+    $stmtProc = $mysqlConn->prepare($sqlProcessos);
     $stmtProc->bindParam(':anoCorrente', $anoCorrente, PDO::PARAM_INT);
     $stmtProc->execute();
     $processos = $stmtProc->fetchAll(PDO::FETCH_ASSOC);

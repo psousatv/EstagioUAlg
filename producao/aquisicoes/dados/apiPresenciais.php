@@ -8,7 +8,7 @@ try {
 
     include "../../../global/config/mysqlConnect.php";
 
-    if (!isset($myConn)) {
+    if (!isset($mysqlConn)) {
         throw new Exception("Ligação PDO não encontrada.");
     }
 
@@ -68,7 +68,7 @@ try {
             AND h.historico_dataemissao BETWEEN :anoAnterior AND :anoAtual
             ORDER BY h.historico_dataemissao;";
 
-    $stmt = $myConn->prepare($sql);
+    $stmt = $mysqlConn->prepare($sql);
 
     $stmt->execute([
         'cod' => $cod,

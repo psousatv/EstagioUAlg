@@ -25,7 +25,7 @@ $processoPlanoPagamentosPrevisto = "SELECT
                       GROUP BY pp_ano
                       ORDER BY pp_ano, pp_auto_num";
 
-$stmt = $myConn->query($processoPlanoPagamentosPrevisto);
+$stmt = $mysqlConn->query($processoPlanoPagamentosPrevisto);
 $previsao = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 //Realização
@@ -50,7 +50,7 @@ $processoPlanoPagamentosRealizado = "SELECT
                       GROUP BY YEAR(fact_auto_data)
                       ORDER BY YEAR(fact_auto_data), MONTH(fact_auto_data)";
 
-$stmt = $myConn->query($processoPlanoPagamentosRealizado);
+$stmt = $mysqlConn->query($processoPlanoPagamentosRealizado);
 $realizacao = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $processoPrevistoAcumulado = array_sum(array_column($previsao, "Acumulado"));

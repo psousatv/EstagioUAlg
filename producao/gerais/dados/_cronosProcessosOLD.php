@@ -8,7 +8,7 @@ try {
 
     include "../../../global/config/mysqlConnect.php";
 
-    if (!isset($myConn)) {
+    if (!isset($mysqlConn)) {
         throw new Exception("Ligação PDO não encontrada.");
     }
 
@@ -38,7 +38,7 @@ try {
             AND h.data_adjudicacao IS NOT NULL
             ORDER BY p.proces_cpv_sigla, p.proces_check";
 
-    $stmt = $myConn->prepare($sql);
+    $stmt = $mysqlConn->prepare($sql);
 
     $stmt->execute(['reporta' => '1']);
 

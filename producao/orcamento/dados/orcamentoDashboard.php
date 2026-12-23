@@ -91,7 +91,7 @@ try {
             r.rub_item ASC
     ";
 
-    $stmtRubricas = $myConn->prepare($sqlRubricas);
+    $stmtRubricas = $mysqlConn->prepare($sqlRubricas);
 
     $stmtRubricas->execute([
         ':anoCorrente' => $anoCorrente
@@ -127,7 +127,7 @@ try {
             o.orc_tipo
     ";
 
-    $stmtOrcamentos = $myConn->prepare($sqlOrcamentos);
+    $stmtOrcamentos = $mysqlConn->prepare($sqlOrcamentos);
 
     $stmtOrcamentos->execute([
         ':anoCorrente' => $anoCorrente
@@ -183,7 +183,7 @@ try {
             p.proces_nome
     ";
 
-    $stmtProcessos = $myConn->prepare($sqlProcessos);
+    $stmtProcessos = $mysqlConn->prepare($sqlProcessos);
 
     $stmtProcessos->execute([
         ':anoOrigem' => $anoCorrente,
@@ -235,7 +235,7 @@ try {
             h.historico_proces_check
     ";
 
-    $stmtAdjudicados = $myConn->prepare($sqlAdjudicados);
+    $stmtAdjudicados = $mysqlConn->prepare($sqlAdjudicados);
 
     $stmtAdjudicados->execute([
         ':anoCorrente' => $anoCorrente
@@ -303,7 +303,7 @@ try {
             f.fact_num
     ";
 
-    $stmtFaturas = $myConn->prepare($sqlFaturas);
+    $stmtFaturas = $mysqlConn->prepare($sqlFaturas);
 
     $stmtFaturas->execute([
         ':anoCorrente' => $anoCorrente,
@@ -405,7 +405,7 @@ try {
     // Criar rubricas sem dotação anual quando necessário.
     $existentes = [];
     foreach ($rubricas as $r) $existentes[$r['grupo']][$r['cod']] = true;
-    $stmtMeta = $myConn->prepare('SELECT rub_tipo AS tipo, rub_rubrica AS rubrica, rub_item AS item FROM rubricas WHERE rub_cod = :cod');
+    $stmtMeta = $mysqlConn->prepare('SELECT rub_tipo AS tipo, rub_rubrica AS rubrica, rub_item AS item FROM rubricas WHERE rub_cod = :cod');
     foreach ($orcamentos as $orc) {
         $g = $orc['grupo'];
         $c = $orc['orc_rubrica'];

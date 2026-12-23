@@ -7,7 +7,7 @@ $query = 'SELECT proces_check, proces_nome, proces_estado, proces_cpv_sigla, pro
           INNER JOIN entidade ent ON ent_cod = proces_ent_cod
           ORDER BY proces_cod, proces_estado_data, proces_estado';
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 echo '

@@ -29,7 +29,7 @@ try {
     // 1. RUBRICAS
     // ======================================================
 
-    $rubricas = consultar($myConn, "
+    $rubricas = consultar($mysqlConn, "
         SELECT
             r.rub_cod AS cod,
             r.rub_tipo AS tipo,
@@ -53,7 +53,7 @@ try {
     // Todos os anos
     // ======================================================
 
-    $orcamentos = consultar($myConn, "
+    $orcamentos = consultar($mysqlConn, "
         SELECT
             o.orc_check,
             o.orc_rubrica,
@@ -80,7 +80,7 @@ try {
     // Independentemente do ano do orçamento
     // ======================================================
 
-    $processos = consultar($myConn, "
+    $processos = consultar($mysqlConn, "
         SELECT
             p.proces_check,
             p.proces_orc_check,
@@ -120,7 +120,7 @@ try {
     // Valores que integram as adjudicações
     // ======================================================
 
-    $historicos = consultar($myConn, "
+    $historicos = consultar($mysqlConn, "
         SELECT
             h.historico_proces_check AS proces_check,
             h.historico_descr_cod AS tipo,
@@ -145,7 +145,7 @@ try {
     // Todos os anos
     // ======================================================
 
-    $faturas = consultar($myConn, "
+    $faturas = consultar($mysqlConn, "
         SELECT
             f.fact_proces_check,
 

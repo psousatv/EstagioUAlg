@@ -6,7 +6,7 @@ if (!$codigoProcesso) exit("Código do processo inválido.");
 
 // Buscar dados
 $sql = "SELECT * FROM historico WHERE historico_proces_check = ?";
-$stmt = $myConn->prepare($sql);
+$stmt = $mysqlConn->prepare($sql);
 $stmt->execute([$codigoProcesso]);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

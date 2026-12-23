@@ -13,7 +13,7 @@ try {
               WHERE processo.proces_report_valores > 0
               ORDER BY processo.proces_cod, processo.proces_data_estado, processo.proces_estado';
 
-    $stmt = $myConn->query($query);
+    $stmt = $mysqlConn->query($query);
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Converte o array PHP em uma string JSON e a imprime

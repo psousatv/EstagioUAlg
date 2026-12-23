@@ -13,7 +13,7 @@ $processoResumo = "SELECT * FROM processo
                   LEFT JOIN departamento ON dep_cod = proces_departamento
                   WHERE proces_cod > 0 AND proces_check = '" . $codigoProcesso . "'";
 
-$stmt = $myConn->query($processoResumo);
+$stmt = $mysqlConn->query($processoResumo);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 foreach ($data as $row) {

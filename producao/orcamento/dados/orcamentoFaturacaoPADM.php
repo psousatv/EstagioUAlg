@@ -31,10 +31,10 @@ $orcamentoFaturacao = "SELECT
                     GROUP BY proces_rub_cod, proces_padm, year(fact_auto_data)
                     ORDER BY proces_padm ASC";
 
-//$stmt = $myConn->query($orcamentoFaturacao);
+//$stmt = $mysqlConn->query($orcamentoFaturacao);
 //$data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$stmtOrc = $myConn->prepare($orcamentoFaturacao);
+$stmtOrc = $mysqlConn->prepare($orcamentoFaturacao);
 $stmtOrc->bindParam(':itemProcurado', $itemProcurado);
 $stmtOrc->bindParam(':anoCorrente', $anoCorrente);
 $stmtOrc->execute();

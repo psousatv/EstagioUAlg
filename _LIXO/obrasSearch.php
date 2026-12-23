@@ -11,7 +11,7 @@ if (isset($_GET['nomeProcesso'])) {
             WHERE proces_nome LIKE '%" . $nomeProcesso . "%'
             ORDER BY proces_nome, ent_nif DESC";
 
-    $stmt = $myConn->query($query);
+    $stmt = $mysqlConn->query($query);
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $rows = $stmt->rowCount();
@@ -41,7 +41,7 @@ if (isset($_GET['nomeProcesso'])) {
             ORDER BY proces_nome ASC";
 
 
-    $stmt = $myConn->query($query);
+    $stmt = $mysqlConn->query($query);
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $rows = $stmt->rowCount();
@@ -73,7 +73,7 @@ if (isset($_GET['nomeProcesso'])) {
                 ORDER BY proces_nome ASC";
 
 
-    $stmt = $myConn->query($query);
+    $stmt = $mysqlConn->query($query);
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $rows = $stmt->rowCount();

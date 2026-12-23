@@ -45,7 +45,7 @@ try {
         INNER JOIN candidaturas_avisos ca ON ca.cand_aviso = candsub_aviso
         WHERE candsub_codigo = :itemProcurado";
 
-    $cand = $myConn->prepare($qryCandidaturas);
+    $cand = $mysqlConn->prepare($qryCandidaturas);
     $cand->bindParam(':itemProcurado', $itemProcurado, PDO::PARAM_STR);
     $cand->execute();
     $candidatura = $cand->fetch(PDO::FETCH_ASSOC);
@@ -68,7 +68,7 @@ try {
         AND proces_report_valores = 1
         ORDER BY proces_nome";
 
-    $stmtProc = $myConn->prepare($qryProcessos);
+    $stmtProc = $mysqlConn->prepare($qryProcessos);
     $stmtProc->bindParam(':candidatura', $itemProcurado, PDO::PARAM_STR);
     $stmtProc->execute();
     $processos = $stmtProc->fetchAll(PDO::FETCH_ASSOC);
@@ -92,7 +92,7 @@ try {
             AND historico_descr_cod IN (14, 91, 92)
             ORDER BY historico_dataemissao";
 
-        $stmtHist = $myConn->prepare($qryHistorico);
+        $stmtHist = $mysqlConn->prepare($qryHistorico);
         $stmtHist->bindParam(':pc', $proc_check, PDO::PARAM_INT);
         $stmtHist->execute();
         $historico = $stmtHist->fetchAll(PDO::FETCH_ASSOC);
@@ -122,7 +122,7 @@ try {
             WHERE fact_proces_check = ?
             ORDER BY fact_auto_num, fact_data";
 
-        $stmtFat = $myConn->prepare($qryFaturas);
+        $stmtFat = $mysqlConn->prepare($qryFaturas);
         $stmtFat->bindValue(1, $proc_check, PDO::PARAM_INT);
         $stmtFat->execute();
         $faturas = $stmtFat->fetchAll(PDO::FETCH_ASSOC);

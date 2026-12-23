@@ -15,7 +15,7 @@ $sqlProcessos = 'SELECT d.dep_sigla, proces_orc_actividade,
                  FROM processo
                  JOIN departamento d ON d.dep_cod = proces_departamento
                  WHERE proces_check = :codigoProcesso';
-$stmt = $myConn->prepare($sqlProcessos);
+$stmt = $mysqlConn->prepare($sqlProcessos);
 $stmt->execute(['codigoProcesso' => $codigoProcesso]);
 $processos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -31,7 +31,7 @@ $estadiosProcesso = "SELECT
                      AND historico_proces_check = ?
                      ORDER BY historico_dataemissao DESC
                      LIMIT 3";
-$stmt = $myConn->prepare($estadiosProcesso);
+$stmt = $mysqlConn->prepare($estadiosProcesso);
 $params = array_merge($descritivos, [$codigoProcesso]);
 $stmt->execute($params);
 $estados = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -42,7 +42,7 @@ $processosRelacionados = 'SELECT proces_rel_sec, proces_estado_nome, proces_padm
                           INNER JOIN processo ON proces_check = proces_rel_sec
                           WHERE proces_rel_prin = :codigoProcesso
                           ORDER BY proces_cod, proces_sub';
-$stmt = $myConn->prepare($processosRelacionados);
+$stmt = $mysqlConn->prepare($processosRelacionados);
 $stmt->execute(['codigoProcesso' => $codigoProcesso]);
 $relacoes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $registos = count($relacoes);

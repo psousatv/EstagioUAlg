@@ -38,18 +38,18 @@ if (isset($_POST["action"])) {
 			$limit_query = 'LIMIT ' . $_POST["start"] . ', ' . $_POST["length"];
 		}
 
-		$statement = $myConn->prepare($main_query . $search_query . $group_by_query . $order_by_query);
+		$statement = $mysqlConn->prepare($main_query . $search_query . $group_by_query . $order_by_query);
 		$statement->execute();
 
 		$filtered_rows = $statement->rowCount();
 
-		$statement = $myConn->prepare($main_query . $group_by_query . $order_by_query);
+		$statement = $mysqlConn->prepare($main_query . $group_by_query . $order_by_query);
 		$statement->execute();
 
 		$total_rows = $statement->rowCount();
 
-		//$result = $myConn->query($main_query . $search_query .$group_by_query . $order_by_query . $limit_query, PDO::FETCH_ASSOC);
-		$result = $myConn->query($main_query . $search_query . $group_by_query . $order_by_query . $limit_query, PDO::FETCH_ASSOC);
+		//$result = $mysqlConn->query($main_query . $search_query .$group_by_query . $order_by_query . $limit_query, PDO::FETCH_ASSOC);
+		$result = $mysqlConn->query($main_query . $search_query . $group_by_query . $order_by_query . $limit_query, PDO::FETCH_ASSOC);
 
 		//$data = $result->fetchAll(PDO::FETCH_ASSOC);
 

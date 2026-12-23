@@ -65,7 +65,7 @@ $query = "SELECT
     WHERE p.proces_cpv_sigla = 'EMP' AND p.proces_report_valores = 1
     ORDER BY cs.candsub_dt_fim DESC, cs.candsub_programa, p.proces_check";
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Set the HTTP Content-Type header to indicate that the response is in JSON format

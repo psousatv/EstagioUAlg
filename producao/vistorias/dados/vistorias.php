@@ -34,7 +34,7 @@ $sqlVistorias = "SELECT
 				)
 				ORDER BY ent_nome, historico_datamov";
 
-$stmt = $myConn->query($sqlVistorias);
+$stmt = $mysqlConn->query($sqlVistorias);
 $resultados = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 

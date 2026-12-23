@@ -21,7 +21,7 @@ $mapaTrabalhos = "SELECT
                     WHERE mt_check = '" . $codigoProcesso . "'
                     ORDER BY ordem ASC";
 
-$stmt = $myConn->query($mapaTrabalhos);
+$stmt = $mysqlConn->query($mapaTrabalhos);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 //Mapa Trabalhos

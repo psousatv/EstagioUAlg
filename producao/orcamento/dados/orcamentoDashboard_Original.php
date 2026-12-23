@@ -92,7 +92,7 @@ try {
             r.rub_item ASC
     ";
 
-    $stmtRubricas = $myConn->prepare($sqlRubricas);
+    $stmtRubricas = $mysqlConn->prepare($sqlRubricas);
 
     $stmtRubricas->execute([
         ':anoCorrente' => $anoCorrente
@@ -128,7 +128,7 @@ try {
             o.orc_tipo
     ";
 
-    $stmtOrcamentos = $myConn->prepare($sqlOrcamentos);
+    $stmtOrcamentos = $mysqlConn->prepare($sqlOrcamentos);
 
     $stmtOrcamentos->execute([
         ':anoCorrente' => $anoCorrente
@@ -179,7 +179,7 @@ try {
             p.proces_nome
     ";
 
-    $stmtProcessos = $myConn->prepare($sqlProcessos);
+    $stmtProcessos = $mysqlConn->prepare($sqlProcessos);
 
     $stmtProcessos->execute([
         ':anoCorrente' => $anoCorrente
@@ -229,7 +229,7 @@ try {
             h.historico_proces_check
     ";
 
-    $stmtAdjudicados = $myConn->prepare($sqlAdjudicados);
+    $stmtAdjudicados = $mysqlConn->prepare($sqlAdjudicados);
 
     $stmtAdjudicados->execute([
         ':anoCorrente' => $anoCorrente
@@ -296,7 +296,7 @@ try {
             f.fact_num
     ";
 
-    $stmtFaturas = $myConn->prepare($sqlFaturas);
+    $stmtFaturas = $mysqlConn->prepare($sqlFaturas);
 
     $stmtFaturas->execute([
         ':anoCorrente' => $anoCorrente,

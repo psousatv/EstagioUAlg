@@ -11,7 +11,7 @@ FROM processo
 WHERE (proces_cod > 0 AND proces_report_valores = 1) AND proces_estado_nome <> "Qualquer Contrato"  
 GROUP BY contrato ';
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Set the HTTP Content-Type header to indicate that the response is in JSON format

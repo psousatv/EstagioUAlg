@@ -9,7 +9,7 @@ $query = "SELECT *
           WHERE candsub_codigo LIKE '%" . $itemProcurado . "%'";
 
 
-$stmt = $myConn->query($query);
+$stmt = $mysqlConn->query($query);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $rows = $stmt->rowCount();

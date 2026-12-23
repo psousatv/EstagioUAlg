@@ -57,7 +57,7 @@ try {
         0 => 'Outros Estados'
     ];
 
-    $stmt = $myConn->query("
+    $stmt = $mysqlConn->query("
         SELECT descr_cod, descr_nome
         FROM descritivos
         WHERE descr_cod IN (201, 202, 203, 205, 206, 208, 214, 215, 219, 220)
@@ -95,7 +95,7 @@ try {
         COALESCE(SUM(hfin.adjudicado),0) AS adjudicado,
         COALESCE(SUM(ffin.faturado),0) AS faturado"
         . $financeFrom . $condition . " GROUP BY $bucket";
-    $stmt = $myConn->prepare($sqlKpis);
+    $stmt = $mysqlConn->prepare($sqlKpis);
     $stmt->execute($params);
     $zero = ['total' => 0, 'previsto' => '0', 'adjudicado' => '0', 'faturado' => '0'];
     $values = ['total' => $zero];
@@ -115,7 +115,7 @@ try {
         COALESCE(SUM(hfin.adjudicado),0) AS adjudicado,
         COALESCE(SUM(ffin.faturado),0) AS faturado"
         . $financeFrom . $condition;
-    $stmt = $myConn->prepare($sqlTotal);
+    $stmt = $mysqlConn->prepare($sqlTotal);
     $stmt->execute($params);
     $values['total'] = $stmt->fetch(PDO::FETCH_ASSOC) ?: $zero;
     $values['total']['total'] = (int)$values['total']['total'];
@@ -149,7 +149,7 @@ try {
                 WHEN 220 THEN 6
                 ELSE 7
             END, $estado,p.proces_nome,p.proces_check LIMIT 101";
-        $stmt = $myConn->prepare($sql);
+        $stmt = $mysqlConn->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
