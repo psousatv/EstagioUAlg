@@ -1,0 +1,24 @@
+const assert = require('assert').strict;
+const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
+const ctx = vm.createContext({location:{search:'?codigoProcesso=1'},URLSearchParams,console,assert});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/processoResults.js'),'utf8'),ctx);
+vm.runInContext(`
+const cat=[{descr_cod:17,descr_ctrl_fase:'CTR'},{descr_cod:90,descr_ctrl_fase:'FINAN'}];
+const mov=[{historico_key:1,historico_descr_cod:17},{historico_key:2,historico_descr_cod:90}];
+const base={catalogo:cat,movimentos:mov};
+const item={cod:17,descr_nome:'Contrato',descr_ctrl_fase:'CTR',descr_ctrl_ordem:10,estado:'avaliar',registos:['1'],pendencias:[]};
+let a=prepararHistorico({...base,controloDocumental:{disponivel:true,itens:[item],regras_ativas:0}});
+assert.equal(a.controlo.length,1);
+assert.equal(a.controlo[0].estado,'avaliar');
+assert.equal(a.controlo[0].registos[0].historico_key,1);
+assert.equal(a.movimentos[1].fases[0],'Financiamento');
+a=prepararHistorico({...base,controloDocumental:{disponivel:true,itens:[{...item,estado:'concluido'}]}});
+assert.equal(a.controlo[0].estado,'concluido');
+a=prepararHistorico({...base,controloDocumental:{disponivel:false,itens:[item]}});
+assert.equal(a.controlo.length,0);
+assert.equal(a.movimentos.length,2);
+assert.equal(prepararHistorico(base).matriz.disponivel,false);
+console.log('8 verificações da preparação visual concluídas.');
+`,ctx);

@@ -12656,9 +12656,18 @@ strong {
 }
 
 /* 21.03 — Histórico do processo */
+
+/* Acesso ao Controlo Documental */
+#lstHistorico .hist-controlo-toolbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* Indicadores (KPIs) */
 #lstHistorico .hist-kpis {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -12666,16 +12675,17 @@ strong {
 #lstHistorico .hist-kpi {
   border: 1px solid #e1e6eb;
   border-radius: 10px;
-  padding: 14px 18px;
+  padding: 10px 16px;
   background: #fff;
   box-shadow: 0 2px 6px #0000000a;
   border-left: 4px solid #17a2b8;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 #lstHistorico .hist-kpi strong {
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   color: #214666;
   line-height: 1.2;
 }
@@ -12683,9 +12693,10 @@ strong {
 #lstHistorico .hist-kpi span {
   font-size: .8rem;
   color: #667582;
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
+/* Pesquisa, filtros e modos de visualização */
 #lstHistorico .hist-toolbar {
   display: flex;
   gap: 10px;
@@ -12703,13 +12714,15 @@ strong {
   width: auto;
 }
 
+/* Estrutura principal */
 #lstHistorico .hist-layout {
   display: grid;
-  grid-template-columns: minmax(210px,23%) minmax(0,1fr);
+  grid-template-columns: minmax(210px, 23%) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
+/* Navegação lateral por fases */
 #lstHistorico .hist-fases {
   border: 1px solid #e1e6eb;
   border-radius: 10px;
@@ -12755,12 +12768,14 @@ strong {
   font-size: .75rem;
 }
 
+/* Contagem dos resultados */
 #lstHistorico .hist-contagem {
   font-weight: 600;
   color: #214666;
   margin-bottom: 12px;
 }
 
+/* Cronologia */
 #lstHistorico .hist-ano {
   color: #657585;
   margin: 12px 0 8px;
@@ -12769,7 +12784,7 @@ strong {
 
 #lstHistorico .hist-movimento {
   display: grid;
-  grid-template-columns: 54px minmax(0,1fr);
+  grid-template-columns: 54px minmax(0, 1fr);
   gap: 12px;
   margin-bottom: 10px;
 }
@@ -12787,6 +12802,7 @@ strong {
   line-height: 1.1;
 }
 
+/* Cartões e agrupamentos documentais */
 #lstHistorico .hist-card {
   border: 1px solid #e1e6eb;
   border-left: 4px solid #17a2b8;
@@ -12838,11 +12854,12 @@ strong {
   transform: rotate(180deg);
 }
 
+/* Informação detalhada do movimento */
 #lstHistorico .hist-detalhes {
   border-top: 1px solid #e1e6eb;
   padding: 14px 16px;
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   font-size: .85rem;
   overflow-wrap: anywhere;
@@ -12854,15 +12871,16 @@ strong {
 }
 
 #lstHistorico .hist-texto {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
   white-space: pre-wrap;
 }
 
+/* Detalhes e pré-visualização documental */
 #lstHistorico .hist-detalhes-layout {
   border-top: 1px solid #e1e6eb;
   padding: 14px 16px;
   display: grid;
-  grid-template-columns: minmax(0,7fr) minmax(0,3fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
   gap: 16px;
   align-items: stretch;
 }
@@ -12909,6 +12927,21 @@ strong {
   font-size: 2rem;
   color: #8796a2;
 }
+
+/* Comportamento responsivo dos KPIs */
+@media (max-width: 991px) {
+  #lstHistorico .hist-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  #lstHistorico .hist-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Fim — 21.03 Histórico do processo */
 
 /* 21.04 — Responsividade do histórico (regras intercaladas para preservar a cascata) */
 @media (max-width:900px) {

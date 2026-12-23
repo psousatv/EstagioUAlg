@@ -8,18 +8,14 @@ header('Cache-Control: no-store');
 
 function obterProcesso(PDO $mysqlConn, int $codigoProcesso): ?array
 {
-    $stmt = $mysqlConn->prepare('SELECT p.*, pr.proced_regime, pr.proced_contrato, pr.proced_escolha, pr.proced_limite, e.ent_cod, e.ent_nome, e.ent_nif, e.ent_alvara, c1.cpv1_nome, c1.cpv1_referencia, c2.cpv2_nome, d.dep_nome, d.dep_sigla FROM processo p LEFT JOIN procedimento pr ON pr.proced_cod=p.proces_proced_cod LEFT JOIN entidade e ON e.ent_cod=p.proces_ent_cod LEFT JOIN 18cpv1 c1 ON c1.cpv1_cod=p.proces_18cpv1 LEFT JOIN 18cpv2 c2 ON c2.cpv2_cod=p.proces_18cpv2 LEFT JOIN departamento d ON d.dep_cod=p.proces_departamento WHERE p.proces_check=? AND p.proces_cod>0');
+    $stmt = $mysqlConn->prepare('SELECT p.*, pr.proced_cod AS proced_cod_real, pr.proced_estado, pr.proced_regime, pr.proced_contrato, pr.proced_escolha, pr.proced_limite, e.ent_cod, e.ent_nome, e.ent_nif, e.ent_alvara, c1.cpv1_nome, c1.cpv1_referencia, c2.cpv2_nome, d.dep_nome, d.dep_sigla FROM processo p LEFT JOIN procedimento pr ON pr.proced_cod=p.proces_proced_cod LEFT JOIN entidade e ON e.ent_cod=p.proces_ent_cod LEFT JOIN 18cpv1 c1 ON c1.cpv1_cod=p.proces_18cpv1 LEFT JOIN 18cpv2 c2 ON c2.cpv2_cod=p.proces_18cpv2 LEFT JOIN departamento d ON d.dep_cod=p.proces_departamento WHERE p.proces_check=? AND p.proces_cod>0');
     $stmt->execute([$codigoProcesso]);
     return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
 function obterHistorico(PDO $mysqlConn, int $codigoProcesso): array
 {
-    // Descobrir a chave primária simples sem assumir o nome da coluna.
-    $pk = $mysqlConn->query("SHOW KEYS FROM historico WHERE Key_name='PRIMARY'")->fetchAll(PDO::FETCH_ASSOC);
-    $col = count($pk) === 1 ? $pk[0]['Column_name'] : '';
-    $chave = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $col) ? '`' . $col . '`' : 'NULL';
-    $stmt = $mysqlConn->prepare('SELECT ' . $chave . ' AS historico_key, historico_descr_cod, historico_dataemissao, historico_datamov, historico_descr_nome, historico_doc, historico_num, historico_valor, historico_obs, historico_notas FROM historico WHERE historico_proces_check=? ORDER BY historico_dataemissao DESC, historico_descr_cod');
+    $stmt = $mysqlConn->prepare('SELECT historico_key, historico_descr_cod, historico_dataemissao, historico_datamov, historico_descr_nome, historico_doc, historico_num, historico_valor, historico_obs, historico_notas, historico_pendente, historico_pendente_data, historico_pendente_motivo, historico_pendente_colaborador, historico_pendente_resolvido FROM historico WHERE historico_proces_check=? ORDER BY historico_dataemissao DESC, historico_descr_cod, historico_key DESC');
     $stmt->execute([$codigoProcesso]);
     $movimentos = $stmt->fetchAll(PDO::FETCH_ASSOC);
     return $movimentos;
@@ -129,6 +125,8 @@ function dadosProcesso(array $p): array
         'proces_cand_nao_elegivel',
         'proces_cand_recebido',
         'proces_check',
+        'proces_estado',
+        'proces_contrato',
         'proces_data_adjudicacao',
         'proces_data_aprovacao',
         'proces_data_csgn',
@@ -190,7 +188,16 @@ try {
     }
 
     if ($acao === 'historico') {
-        responder(['success' => true, 'data' => ['movimentos' => obterHistorico($mysqlConn, $codigo)]]);
+        $movimentos = obterHistorico($mysqlConn, $codigo);
+        $catalogo = $mysqlConn->query('SELECT descr_cod, descr_nome, descr_ctrl_fase, descr_ctrl_natureza, descr_ctrl_ordem FROM descritivos ORDER BY descr_ctrl_ordem, descr_cod')->fetchAll(PDO::FETCH_ASSOC);
+        try {
+            require_once __DIR__ . '/controloDocumental.php';
+            $controlo = ControloDocumental::consultar($mysqlConn, $p, $catalogo, $movimentos);
+        } catch (Throwable $e) {
+            error_log('[Processos/controlo documental] ' . $e->getMessage());
+            $controlo = ['disponivel'=>false, 'avisos'=>['Controlo documental indisponível. O histórico mantém-se acessível.'], 'itens'=>[]];
+        }
+        responder(['success' => true, 'data' => ['movimentos'=>$movimentos, 'catalogo'=>$catalogo, 'controloDocumental'=>$controlo]]);
         exit;
     }
 

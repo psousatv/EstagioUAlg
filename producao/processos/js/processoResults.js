@@ -128,26 +128,25 @@ function calcularStepper(pontos, ctx) {
   });
 }
 
-function classificarHistorico(dados) {
-  const grupos = {
-    "Enquadramento": [0, 1, 2, 3, 51, 52, 53, 54],
-    "Procedimento": [4, 5, 6, 7, 8, 10, 11, 12, 80, 81, 82],
-    "Adjudicação": [13, 14, 44],
-    "Contrato": [16, 17, 19, 40],
-    "Preparação da execução": [60, 61, 62, 63, 64],
-    "Execução": [9, 18, 21, 22, 24, 55],
-    "Financiamento": [91, 92],
-    "Garantia": [25, 26, 27, 28, 30, 40, 41, 42, 43],
-    "Contas finais": [23, 29]
-  };
-  return {
-    fases: [...Object.keys(grupos), "Outros movimentos"],
-    movimentos: (dados.movimentos || []).map(m => {
-      const fases = Object.entries(grupos).filter(([, codigos]) =>
-        codigos.includes(Number(m.historico_descr_cod))).map(([nome]) => nome);
-      return {...m, fases: fases.length ? fases : ["Outros movimentos"]};
-    })
-  };
+const fasesDocumentais = {ENQ:'Enquadramento', PROC:'Procedimento', ADJ:'Adjudicação', CTR:'Contrato', PREP:'Preparação da execução', EXEC:'Execução', FINAN:'Financiamento', GAR:'Garantia', CF:'Contas finais', OUT:'Outros movimentos'};
+// A classificação documental é fornecida pelo PHP. O JS apenas agrupa e apresenta.
+function prepararHistorico(dados) {
+  const catalogo = dados.catalogo || [];
+  const mapa = new Map(catalogo.map(d=>[Number(d.descr_cod),d]));
+  const movimentos = (dados.movimentos || []).map(m=>({...m,fases:[
+    fasesDocumentais[mapa.get(Number(m.historico_descr_cod))?.descr_ctrl_fase] || 'Outros movimentos'
+  ]}));
+  const mapaMov = new Map(movimentos.filter(m=>m.historico_key!=null).map(m=>[String(m.historico_key),m]));
+  const matriz = dados.controloDocumental || {disponivel:false,itens:[],avisos:['Motor PHP do controlo documental não recebido. Atualize os ficheiros PHP.']};
+  const estadosValidos = new Set(['concluido','falta','futuro','pendente','na','avaliar','informativo']);
+  const controlo = (matriz.disponivel ? (matriz.itens || []) : []).map(d=>({
+    ...d,
+    fase:fasesDocumentais[d.descr_ctrl_fase] || 'Outros movimentos',
+    estado:estadosValidos.has(d.estado)?d.estado:'avaliar',
+    registos:(d.registos || []).map(k=>mapaMov.get(String(k))).filter(Boolean),
+    pendencias:(d.pendencias || []).map(k=>mapaMov.get(String(k))).filter(Boolean)
+  })).sort((a,b)=>Number(a.descr_ctrl_ordem)-Number(b.descr_ctrl_ordem)||a.cod-b.cod);
+  return {fases:Object.values(fasesDocumentais),movimentos,controlo,matriz};
 }
 
 // ============================================================================
@@ -513,7 +512,7 @@ async function carregarHistorico() {
   if (!host || pedidos.has("lstHistorico")) return;
   host.textContent = "A carregar…";
   pedidos.set("lstHistorico", obterJSONProcesso("historico")
-    .then(({data}) => renderHistorico(host, classificarHistorico(data)))
+    .then(async ({data}) => renderHistorico(host, data))
     .catch(e => {
       pedidos.delete("lstHistorico");
       host.textContent = e.message || "Erro ao carregar histórico.";
@@ -613,7 +612,8 @@ function paginarRelacoes() {
 // Histórico: uma consulta, duas visualizações e filtros locais.
 async function renderHistorico(host, dados) {
   let documentos=[], erroDocumentos="";
-  try { documentos=await Documentos.listar(processoCodigo); } catch(e) { erroDocumentos=e.message; }
+  try { documentos=await Documentos.listar(processoCodigo); if(!Array.isArray(documentos)) throw new Error("Resposta de documentos inválida."); } catch(e) { documentos=[]; erroDocumentos=e.message; }
+  dados = prepararHistorico(dados);
   const docsDe=m=>m.historico_key==null?[]:documentos.filter(d=>String(d.historico_key)===String(m.historico_key));
   const movimentos = dados.movimentos || [];
   const fases = dados.fases || [];
@@ -624,6 +624,9 @@ async function renderHistorico(host, dados) {
   const normal = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const el = (tag, cls, txt) => { const n=document.createElement(tag); if(cls)n.className=cls; if(txt!==undefined)n.textContent=txt; return n; };
   host.innerHTML = `
+                  <div class="hist-controlo-toolbar">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-modo="controlo" aria-pressed="false">Controlo Documental</button>
+                  </div>
                   <div class="hist-kpis"></div>
                   <div class="hist-toolbar">
                     <input class="form-control form-control-sm" 
@@ -648,16 +651,76 @@ async function renderHistorico(host, dados) {
                   </div>`;
   let fase='', modo='tabela'; /*let fase='', modo='cronologia';*/
   const kpis=host.querySelector('.hist-kpis'), nav=host.querySelector('.hist-fases'), lista=host.querySelector('.hist-resultados'), pesquisa=host.querySelector('input'), ordem=host.querySelector('select');
-  const ultimo=movimentos.map(m=>iso(m.historico_dataemissao)).filter(Boolean).sort().pop();
-  const docs=new Set(movimentos.map(m=>[m.historico_doc,m.historico_num].filter(x=>String(x??'').trim()).join(' / ')).filter(Boolean));
-  for(const [rotulo,valor] of [['Movimentos',movimentos.length],['Referências documentais distintas',docs.size],['Fases com registos',fases.filter(f=>f!=='Outros movimentos'&&movimentos.some(m=>m.fases.includes(f))).length],['Última emissão',data(ultimo)]]) {
-    const k=el('div','hist-kpi'); k.append(el('strong','',valor),el('span','',rotulo)); kpis.append(k);
+  const controlo=dados.controlo || [], matriz=dados.matriz;
+  const matrizOK=matriz.disponivel===true;
+  const estadosCtrl={concluido:['Concluído','success','fa-check-circle'],falta:['Em falta','danger','fa-times-circle'],futuro:['Por realizar','warning','fa-clock'],pendente:['Pendente','warning','fa-exclamation-circle'],na:['Não aplicável','secondary','fa-minus-circle'],avaliar:['Por avaliar','secondary','fa-question-circle'],informativo:['Informativo','secondary','fa-info-circle']};
+  const contar=(e,f='')=>controlo.filter(d=>d.estado===e&&(!f||d.fase===f)).length;
+  for(const [rotulo,valor,cor] of [['Movimentos',movimentos.length,''],['Concluídos',matrizOK?contar('concluido'):'—','success'],['Em falta',matrizOK?contar('falta'):'—','danger'],['Por realizar',matrizOK?contar('futuro')+contar('pendente'):'—','warning'],['Por avaliar',matrizOK?contar('avaliar'):'—','secondary']]) {
+    const k=el('div','hist-kpi'); k.append(el('strong',cor?'text-'+cor:'',valor),el('span','',rotulo)); kpis.append(k);
   }
-  nav.append(el('h6','','Fases do procedimento'));
+  nav.append(el('h6','','Fases do procedimento'),el('div','small text-muted text-right mb-2','Reg. / Falhas'));
   for(const f of ['',...fases]) {
     const b=el('button','hist-fase'); b.type='button'; b.dataset.fase=f;
-    b.append(el('span','',f||'Todas as fases'),el('span','hist-num',f?movimentos.filter(m=>m.fases.includes(f)).length:movimentos.length));
+    const indicadores=el('span','d-flex align-items-center');
+    indicadores.append(el('span','hist-num',f?movimentos.filter(m=>m.fases.includes(f)).length:movimentos.length));
+    const falhas=contar('falta',f), pend=contar('avaliar',f), futuro=contar('futuro',f)+contar('pendente',f);
+    const semAvaliacao=!matrizOK||!matriz.regras_ativas||!controlo.some(d=>(!f||d.fase===f)&&d.regras?.some(r=>r.ativa));
+    const sinal=el('span','ml-2 '+(falhas?'text-danger':futuro?'text-warning':pend||semAvaliacao?'text-secondary':'text-success'),falhas?String(falhas):'');
+    if(!falhas)sinal.append(el('i','fas '+(futuro?'fa-clock':pend||semAvaliacao?'fa-question-circle':'fa-check')));
+    sinal.title=falhas?'Em falta':futuro?'Por realizar / pendente':pend||semAvaliacao?'Avaliação por confirmar':'Sem falhas identificadas'; indicadores.append(sinal);
+    b.append(el('span','',f||'Todas as fases'),indicadores);
     b.onclick=()=>{fase=f; atualizar();}; nav.append(b);
+  }
+  function mostrarControlo(q){
+    const origens={LEGAL:'Legal',INTERNA:'Interna',CONTRATUAL:'Contratual',PROGRAMA:'Financiamento',POR_VALIDAR:'Por validar'};
+    const resultados={0:'Dispensa proposta',1:'Obrigação proposta',2:'Condicional'};
+    const rows=controlo.filter(d=>(!fase||d.fase===fase)&&(ordem.value==='todos'||d.estado===ordem.value||(ordem.value==='futuro'&&d.estado==='pendente'))&&q.every(t=>normal([d.descr_nome,d.motivo,...d.registos.flatMap(m=>Object.values(m)),...(d.regras||[]).flatMap(r=>[r.chave,r.origem,r.fundamento,r.nota])].join(' ')).includes(t)));
+    host.querySelector('.hist-contagem').textContent=matrizOK
+      ? `Controlo Documental v2.0 · ${rows.length} itens · ${matriz.regras_ativas||0} regras ativas · ${contar('avaliar')} por avaliar`
+      : 'Controlo Documental indisponível';
+    lista.replaceChildren();
+    if(matrizOK && !matriz.regras_ativas) lista.append(el('div','alert alert-info py-2 small','Modo de consulta: regras da matriz inativas. Apenas evidências e pendências reais; não são geradas falhas.'));
+    for(const aviso of matriz.avisos||[])lista.append(el('div','alert alert-warning py-2 small',aviso));
+    if(erroDocumentos)lista.append(el('div','alert alert-warning py-2 small','Pré-visualização de documentos indisponível. A classificação é fornecida pelo servidor.'));
+    if(!matrizOK)return;
+    for(const f of fases){const itens=rows.filter(d=>d.fase===f);if(!itens.length)continue;
+      const grupo=el('details','hist-card mb-2');grupo.open=Boolean(fase)||q.length>0;
+      const sum=el('summary','hist-summary');sum.append(el('strong','',f),el('span','text-muted small',`${itens.filter(d=>d.estado==='concluido').length} concluídos / ${itens.length}`),el('span','hist-seta','⌄'));grupo.append(sum);
+      for(const d of itens){
+        const [label,cor,icone]=estadosCtrl[d.estado];
+        const linha=el('div','border-top p-2 d-flex align-items-start');
+        const texto=el('div','flex-grow-1 ml-2');
+        texto.append(el('div','',d.descr_nome),el('div','small text-'+cor,label),el('div','small text-muted',d.motivo));
+        if(d.documentos===null)texto.append(el('div','small text-muted','Associações documentais não verificadas.'));
+        else if(Number(d.documentos)>0)texto.append(el('div','small text-success',`${d.documentos} documento(s) ativo(s) associado(s)`));
+        linha.append(el('i','fas '+icone+' text-'+cor+' mt-1'),texto);
+        for(const m of d.pendencias || []) {
+          texto.append(el('div','small text-warning','Pendência: '+val(m.historico_pendente_motivo)),el('div','small text-muted','Data: '+data(m.historico_pendente_data)+' · Colaborador: '+val(m.historico_pendente_colaborador)));
+        }
+        for(const e of d.excecoes||[])texto.append(el('div','small text-warning','Exceção em avaliação: '+val(e.motivo)));
+        if(d.regra_aplicada)texto.append(el('div','small text-muted','Regra selecionada: '+d.regra_aplicada));
+        if((d.regras||[]).length){
+          const regras=el('details','mt-2 small');
+          regras.append(el('summary','text-primary',`Regras da matriz (${d.regras.length})`));
+          for(const r of d.regras){
+            const rbox=el('div','border-left pl-2 my-2');
+            rbox.append(el('div','font-weight-bold',`${origens[r.origem]||'Por validar'} · ${r.ativa?'Ativa':'Inativa'} · ${resultados[r.resultado]||'Por avaliar'}`),
+              el('div','text-muted',r.chave),el('div','',val(r.fundamento)),el('div','text-muted',val(r.nota)));
+            if(r.valor_min!=null||r.valor_max!=null)rbox.append(el('div','text-muted',`Preço contratual: ${moeda(r.valor_min)} a ${moeda(r.valor_max)}`));
+            if(r.vigencia_de||r.vigencia_ate)rbox.append(el('div','text-muted',`Vigência indicativa: ${data(r.vigencia_de)} a ${data(r.vigencia_ate)}`));
+            const desconhecidos=Object.entries(r.testes||{}).filter(([,v])=>v===null).map(([nome])=>nome);
+            const incompat=Object.entries(r.testes||{}).filter(([,v])=>v===false).map(([nome])=>nome);
+            if(desconhecidos.length)rbox.append(el('div','text-muted','Por confirmar: '+desconhecidos.join(', ')));
+            if(incompat.length)rbox.append(el('div','text-warning','Não corresponde: '+incompat.join(', ')));
+            regras.append(rbox);
+          }
+          texto.append(regras);
+        }
+        const docs=d.registos.flatMap(docsDe);
+        if(docs.length){const btn=el('button','btn btn-sm btn-outline-info');btn.type='button';btn.title='Visualizar documentos';btn.setAttribute('aria-label',btn.title);btn.append(el('i','fas fa-file-alt'));btn.onclick=()=>Documentos.abrir(processoCodigo,docs);linha.append(btn);}
+        grupo.append(linha);
+      }lista.append(grupo);
+    }if(!rows.length)lista.append(el('div','hist-vazio','Sem itens para os filtros selecionados.'));
   }
   function detalhes(m) {
     const d=el('div','hist-detalhes');
@@ -675,6 +738,7 @@ async function renderHistorico(host, dados) {
   function atualizar() {
     nav.querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.fase===fase);b.setAttribute('aria-pressed',String(b.dataset.fase===fase));});
     const q=normal(pesquisa.value).trim().split(/\s+/).filter(Boolean);
+    if(modo==='controlo'){mostrarControlo(q);return;}
     const rows=movimentos.filter(m=>(!fase||m.fases.includes(fase))&&q.every(t=>normal([...Object.values(m),data(m.historico_dataemissao),data(m.historico_datamov)].join(' ')).includes(t))).sort((a,b)=>{const x=iso(a.historico_dataemissao),y=iso(b.historico_dataemissao);return !x?(!y?0:1):!y?-1:(ordem.value==='asc'?x.localeCompare(y):y.localeCompare(x));});
     host.querySelector('.hist-contagem').textContent=`${fase||'Cronologia do procedimento'} · ${rows.length} de ${movimentos.length} movimentos`;
     lista.replaceChildren(); if(!rows.length){lista.append(el('div','hist-vazio','Sem movimentos para os filtros selecionados.'));return;}
@@ -695,7 +759,7 @@ async function renderHistorico(host, dados) {
     }
   }
   pesquisa.oninput=atualizar; ordem.onchange=atualizar;
-  host.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;host.querySelectorAll('[data-modo]').forEach(x=>{x.classList.toggle('btn-primary',x===b);x.classList.toggle('btn-outline-primary',x!==b);x.setAttribute('aria-pressed',String(x===b));});atualizar();});
+  host.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{const anterior=modo;modo=b.dataset.modo;if((anterior==='controlo')!==(modo==='controlo')){ordem.replaceChildren();const opcoes=modo==='controlo'?[['todos','Todos'],...Object.entries(estadosCtrl).map(([k,v])=>[k,v[0]])]:[['desc','Mais recentes'],['asc','Mais antigos']];for(const [v,t] of opcoes){const o=el('option','',t);o.value=v;ordem.append(o);}}host.querySelectorAll('[data-modo]').forEach(x=>{x.classList.toggle('btn-primary',x===b);x.classList.toggle('btn-outline-primary',x!==b);x.setAttribute('aria-pressed',String(x===b));});atualizar();});
   atualizar();
 }
 
