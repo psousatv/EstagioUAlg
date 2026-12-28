@@ -47,7 +47,7 @@
     />
 
     <link href="../../global/css/styles.css" rel="stylesheet" type="text/css" />
- 
+
     <!-- Charts -->
     <script src="../../vendors/charts/chart.umd.min.js"></script>
   </head>
@@ -230,20 +230,59 @@
                 role="tabpanel"
                 aria-labelledby="resumo-tab"
               >
-                <div class="processo-resumo-layout sem-geografia" id="processoResumoLayout">
-                    <div id="lstResumo">A carregar resumo…</div>
-                    <section id="processoGeografia" class="card resumo-quadro" hidden>
-                      <div class="card-header bg-info text-white d-flex align-items-center justify-content-between">
-                        <span><i class="fas fa-map-marked-alt mr-2" aria-hidden="true"></i>Localização geográfica</span>
-                        <a id="processoGeoAbrir" class="btn btn-sm btn-outline-light" target="_blank" rel="noopener noreferrer" hidden aria-label="Abrir imagem cartográfica"><i class="fas fa-expand" aria-hidden="true"></i></a>
+                <div
+                  class="processo-resumo-layout sem-geografia"
+                  id="processoResumoLayout"
+                >
+                  <div id="lstResumo">A carregar resumo…</div>
+                  <section
+                    id="processoGeografia"
+                    class="card resumo-quadro"
+                    hidden
+                  >
+                    <div
+                      class="card-header bg-info text-white d-flex align-items-center justify-content-between"
+                    >
+                      <span
+                        ><i
+                          class="fas fa-map-marked-alt mr-2"
+                          aria-hidden="true"
+                        ></i
+                        >Localização geográfica</span
+                      >
+                      <a
+                        id="processoGeoAbrir"
+                        class="btn btn-sm btn-outline-light"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        hidden
+                        aria-label="Abrir imagem cartográfica"
+                        ><i class="fas fa-expand" aria-hidden="true"></i
+                      ></a>
+                    </div>
+                    <div class="card-body p-2">
+                      <div
+                        id="processoGeoEstado"
+                        class="text-muted text-center p-4"
+                      >
+                        Representação cartográfica por configurar.
                       </div>
-                      <div class="card-body p-2">
-                        <div id="processoGeoEstado" class="text-muted text-center p-4">Representação cartográfica por configurar.</div>
-                        <img id="processoGeoImagem" class="img-fluid w-100" alt="Representação geográfica da empreitada" hidden />
-                        <div id="processoGeoLegenda" class="small text-muted mt-2" hidden></div>
-                      </div>
-                    </section>
-                    <div id="lstRelacoes" class="small">A carregar informação complementar…</div>
+                      <img
+                        id="processoGeoImagem"
+                        class="img-fluid w-100"
+                        alt="Representação geográfica da empreitada"
+                        hidden
+                      />
+                      <div
+                        id="processoGeoLegenda"
+                        class="small text-muted mt-2"
+                        hidden
+                      ></div>
+                    </div>
+                  </section>
+                  <div id="lstRelacoes" class="small">
+                    A carregar informação complementar…
+                  </div>
                 </div>
               </div>
 
@@ -314,7 +353,7 @@
 
     <!-- COMPONENTES GLOBAIS -->
     <script src="../../global/js/formatadores.js"></script>
-    <script src="../../global/js/identificacaoProcesso.js"></script>
+    <script src="../../global/js/tituloProcesso.js"></script>
 
     <!-- COMPONENTES PARTILHADOS -->
     <script src="../gerais/js/planeamentoFinanceiro.js"></script>

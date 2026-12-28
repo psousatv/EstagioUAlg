@@ -9,6 +9,7 @@ declare(strict_types=1);
 final class ControloDocumental
 {
     private const VERSAO = '2.0';
+    private const NATUREZA_DESCONTINUADO = 9;
     private const ORDEM = [200=>10, 201=>20, 202=>30, 203=>40, 205=>50,
         206=>60, 208=>70, 215=>80, 219=>90, 220=>100];
 
@@ -303,6 +304,27 @@ final class ControloDocumental
                 $decisao['motivo'] = 'Condições de segurança da avaliação não confirmadas.';
             }
 
+            // Natureza 9 é uma classificação atual, não uma data de revogação.
+            // Uma obrigação histórica só é automática se a regra ativa selecionada
+            // tiver termo de vigência confirmado e data jurídica confirmada dentro
+            // do intervalo. Nunca inferir a data a partir do registo do processo.
+            $descontinuado = $natureza === self::NATUREZA_DESCONTINUADO;
+            if ($descontinuado) {
+                if (in_array($decisao['estado'], ['exigivel','futuro'], true)) {
+                    $regra = $decisao['regra'];
+                    $ate = self::data($regra['cdr_vigencia_ate'] ?? null);
+                    $dataJuridica = self::data($factos['data_regime_confirmada'] ?? null);
+                    if ($ate === null || $dataJuridica === null || $dataJuridica > $ate) {
+                        $decisao = ['estado'=>'avaliar',
+                            'motivo'=>'Descritivo descontinuado: confirmar vigência histórica antes de exigir.',
+                            'regra'=>null];
+                    }
+                } elseif ($decisao['estado'] === 'avaliar' && !$ativas && !$es &&
+                          $excecoesOK && !$legadasAtivas) {
+                    $decisao['motivo'] = 'Descritivo descontinuado: sem regra ativa ou exceção; eventual obrigação histórica por validar.';
+                }
+            }
+
             $estado = $decisao['estado'];
             $motivo = $decisao['motivo'];
             // A evidência associada é independente da exigibilidade. Pendência
@@ -320,12 +342,21 @@ final class ControloDocumental
                 } else {
                     $estado='avaliar'; $motivo='Evidência documental/equivalente por verificar.';
                 }
+            } elseif ($estado === 'avaliar' && $descontinuado && !$ativas && !$es &&
+                      $excecoesOK && !$legadasAtivas) {
+                $estado='informativo';
+                // Sem efeito sobre a exigibilidade: continua por avaliar.
+                $motivo='Descritivo descontinuado; consulta histórica. Não constitui dispensa legal.';
             } elseif ($estado === 'avaliar' && $natureza === 4 && !$ativas && !$es) {
                 $estado='informativo'; $motivo='Registo informativo; não constitui falha documental.';
             } elseif ($estado === 'avaliar' && $ms && $documentosOK && !$quantidade) {
                 $motivo .= ' Existe movimento sem documento ativo associado.';
             }
 
+            if ($descontinuado && $estado !== 'informativo' &&
+                strpos($motivo, 'Descritivo descontinuado') === false) {
+                $motivo .= ' Descritivo descontinuado.';
+            }
             $itens[] = [
                 'cod'=>$cod, 'descr_nome'=>$d['descr_nome'], 'descr_ctrl_fase'=>$d['descr_ctrl_fase'],
                 'descr_ctrl_ordem'=>(int)($d['descr_ctrl_ordem'] ?? 0),
