@@ -471,7 +471,15 @@ function redirectHome() {
 function atualizarBotaoPDF(aba) {
   const faturacao = document.getElementById("btnProcessoPDF");
   const financeiro = document.getElementById("btnFinanceiroPDF");
-  if (faturacao) faturacao.disabled = aba !== "faturas";
+
+  // Botão PDF - Faturas
+  if (faturacao) {
+    faturacao.disabled = aba !== "faturas";
+    faturacao.classList.toggle("btn-success", aba === "faturas");
+    faturacao.classList.toggle("btn-secondary", aba !== "faturas");
+  }
+
+  // Botão PDF - Planeamento
   if (financeiro) {
     financeiro.disabled = aba !== "financeiro";
     financeiro.classList.toggle("btn-success", aba === "financeiro");

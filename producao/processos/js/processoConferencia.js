@@ -333,7 +333,7 @@
     }
     const grupos=new Map();for(const r of raw){r.cent=r.valor==null||!Number.isFinite(Number(r.valor))?null:Math.round(formatadores.number(r.valor)*100);const k=r.fornecedor==null||!Number.isFinite(Number(r.fornecedor))||Number(r.fornecedor)<=0?'?':String(r.fornecedor);if(!grupos.has(k))grupos.set(k,{k,nome:r.nome|| (k==='?'?'Fornecedor não identificado':'Fornecedor '+k),rows:[]});grupos.get(k).rows.push(r);}
     const gs=[...grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));const reservas=reservasPropostas(raw);gs.forEach(g=>{g.assoc=associar(g.rows,g.k!=='?',gs.length===1&&g.k!=='?',reservas);g.s=analisar(g.rows,g.assoc);});
-    host.replaceChildren(el('h5','bg-primary text-white p-3 rounded','Conferência de lançamentos'));
+    host.replaceChildren(el('h5','bg-primary text-white p-3 rounded','Auditoria aos Registos - Proposta vs Adjudicação vs Faturação'));
     const total=analisar(raw), cards=el('div','row mb-3');for(const [label,v] of [['Propostas',`${total.p} · ${formatadores.currency(total.vp/100)}`],['Adjudicações / compras',`${total.a} · ${formatadores.currency(total.va/100)}`],['Faturação líquida',formatadores.currency(total.vf/100)],['Saldo',formatadores.currency((total.va-total.vf)/100)]]){const c=el('div','col-md-3 mb-2'),b=el('div','border rounded p-2');b.append(el('small','text-muted',label),el('div','font-weight-bold'+(label==='Saldo'?(total.va!==total.vf?' text-danger':' text-success'):''),v));c.append(b);cards.append(c);}host.append(cards,el('p','small text-muted','Associações registadas no Access têm prioridade. Na faturação, "Por associar" identifica sugestões sem chave; ligações válidas não repetem notas. Compras Presenciais (9/15/100) dispensam proposta. Totais incluem todo o processo; NC somadas com o sinal registado. Fornecedores com saldo primeiro; no detalhe, prioridade às inconsistências/pendências e ordem por data dentro de cada grupo. Os filtros mostram o conjunto completo quando algum documento corresponde.'));
     const bar=el('div','form-row align-items-end mb-3');
     function campo(label,tag){const w=el('label','col-md mb-2 small',label),n=el(tag,'form-control form-control-sm');w.append(n);bar.append(w);return n;}
@@ -433,7 +433,7 @@
         const info=kpiDados.filter((_,i)=>!temSaldoFornecedor||i!==3).map(x=>x[0]+' '+x[1]).join(' | ')+' | NC: '+s.nc;
         const saldoFornecedor=temSaldoFornecedor?'Saldo '+formatadores.currency((s.va-s.vf)/100):'';
         const avisos=[...s.avisos];if(g.assoc.faturacaoGlobal&&g.assoc.grupos.some(x=>x.f.some(y=>!y.confirmada)))avisos.unshift('Fornecedor e aquisição únicos: documentos sem chave são sugeridos nesta aquisição, mesmo em execução parcial.');if(g.assoc.avisos)avisos.push('Existem pendências, divergências ou associações por confirmar.');
-        conteudo.append(el('div','small mb-1 '+(avisos.length?'text-warning':'text-muted'),avisos.join(' · ')||'Sem divergências globais detetadas nas associações apresentadas.'));
+        conteudo.append(el('div','small mb-1 '+(avisos.length?'text-danger':'text-muted'),avisos.join(' · ')||'Sem divergências globais detetadas nas associações apresentadas.'));
         const cols=['Proposta','Adjudicação / Compra','Faturação'],out=[]; let ultimoNivel=-1;
         if(conjuntos.length){
           const wrap=el('div','table-responsive'),t=el('table','table table-bordered table-sm small mb-1'),head=t.createTHead().insertRow();
