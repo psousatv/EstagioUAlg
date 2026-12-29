@@ -2,7 +2,7 @@
 // ------------------------------------------------------
 // LIGAÇÃO À BASE DE DADOS
 // ------------------------------------------------------
-include "../../../global/config/mysqlConnect.php";
+require_once __DIR__ . '/../../../global/config/mysqlConnect.php';
 
 $codigoProcesso = filter_input(
     INPUT_GET,
@@ -28,7 +28,7 @@ $sql = "
     LEFT JOIN entidade e ON e.ent_cod = fact_ent_cod
     LEFT JOIN candidaturas_submetidas cs ON cs.candsub_codigo = p.proces_cand
     WHERE fact_proces_check = :codigoProcesso
-      AND fact_tipo IN ('FTN', 'NC', 'FTC', 'IND', 'RPR','IVA')
+      AND fact_tipo IN ('FTN', 'NC', 'FTC', 'IND', 'RPR', 'IVA')
     ORDER BY
         CASE fact_tipo
             WHEN 'FTN' THEN 1
@@ -137,9 +137,9 @@ function calcularValoresFatura($row)
     $imputado = $valor + $iva;
 
     // Financiamento
-    $fundo = round($imputado * $row['cand_taxa'], 2);
-
-    $privado = round($imputado * (1 - $row['cand_taxa']), 2);
+    $taxa = (float)($row['cand_taxa'] ?? 0);
+    $fundo = round($imputado * $taxa, 2); 
+    $privado = round($imputado * (1 - $taxa), 2);
 
     $processo = $row['processo'];
     $entidade = $row['entidade'];

@@ -448,6 +448,10 @@ function processoSelected() {
       if (id === "historico") carregarHistorico();
       if (id === "faturas") carregar("processoFaturas", "lstFaturas");
       if (id === "financeiro") Financeiro(processoCodigo);
+      if (id === "conferencia") window.ProcessoConferencia.mostrar(
+        document.getElementById("lstConferencia"), processoCodigo,
+        obterInicial().then(d => d.processo)
+      );
     };
   });
   atualizarBotaoPDF("resumo");
