@@ -1,193 +1,171 @@
+// Relatório de fases — identidade visual do relatório de faturação.
 async function criarPDFFases() {
-  
   const codigo = processoCodigo;
-  const { fases } = await obterInicial();
+  const { fases, processo } = await obterInicial();
   if (fases.erro) throw new Error(fases.erro);
   const { pontos, contexto } = fases;
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF("p", "mm", "a4");
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const fmt = window.AppFormatters;
+  const margem = 10;
+  const largura = doc.internal.pageSize.getWidth();
+  const altura = doc.internal.pageSize.getHeight();
+  const larguraUtil = largura - 2 * margem;
+  const azul = [23, 76, 120];
+  const azulClaro = [225, 232, 239];
+  const cinzento = [248, 249, 250];
+  const branco = [255, 255, 255];
+  const texto = v => String(v ?? "").trim() || "—";
+  const nomeProcesso = [processo?.proces_padm, processo?.proces_nome]
+    .map(v => String(v ?? "").trim()).filter(Boolean).join(" - ")
+    || texto(contexto.nome);
+  const dataEmissao = new Date().toLocaleDateString("pt-PT");
 
+  // Cabeçalho com altura adaptada ao nome do processo.
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  const linhasNome = doc.splitTextToSize(nomeProcesso, larguraUtil - 8);
+  const alturaCabecalho = 16 + linhasNome.length * 5;
+  const yInfo = 10 + alturaCabecalho + 6;
+  const yTabela = yInfo + 5;
 
-    // -----------------------------
-    // Construção das linhas
-    // -----------------------------
-    const linhas = pontos.map(p => ([
-        p.documento,
-        formatarData(p.data_doc),
-        formatarData(p.data_val),
-        p.refer ?? "",
-        p.notas ?? "",
-        formatarEuro(p.valor) ?? ""
-    ]));
-
-    // -----------------------------
-    // Cabeçalho
-    // -----------------------------
-
+  function desenharCabecalho() {
+    doc.setFillColor(...azul);
+    doc.rect(margem, 10, larguraUtil, alturaCabecalho, "F");
+    doc.setTextColor(...branco);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-
-    doc.text(
-        "Relatório das Fases do Processo",
-        15,
-        15
-    );
-
-
+    doc.setFontSize(13);
+    doc.text("RELATÓRIO DAS FASES DO PROCESSO", margem + 4, 17);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
+    doc.setFontSize(11);
+    doc.text(linhasNome, margem + 4, 24, { lineHeightFactor: 1.28 });
 
-    let y = 24;
+    doc.setTextColor(50, 50, 50);
+    doc.setFontSize(9);
+    doc.text("Processo: " + codigo, margem, yInfo);
+    doc.text("Valores em EUR", largura - margem, yInfo, { align: "right" });
+  }
 
-    // Processo com quebra automática
-    const linhasProcesso = doc.splitTextToSize(
-        `Processo: ${contexto.nome ?? "-"}`, 180);
-    doc.text(linhasProcesso, 15, y);
-    y += linhasProcesso.length * 5;
-    
-    //Resumo
-    const linhasResumo = doc.splitTextToSize(`Resumo: ${contexto.resumo ?? "-"}`, 180);
-    doc.text(linhasResumo, 15, y);
-    
-    // Desce conforme o número de linhas do processo
-    y += linhasResumo.length * 5;
-    // Restantes informações
-    const info = [
-        `Candidatura: ${contexto.candidatura ?? "-"}`,
-        `Regime: ${contexto.regime ?? "-"}`,
-        `Contrato: ${contexto.contrato ?? "-"}`,
-        `Procedimento: ${contexto.procedimento ?? "-"}`,
-        `CPV Principal: ${contexto.cpv1 ?? "-"}`,
-        `CPV Secundário: ${contexto.cpv2 ?? "-"}`
-    ];
-
-    info.forEach(linha => {
-
-        doc.text(linha, 15, y);
-        y += 5;
-
-    });
-
-
-    // -----------------------------
-    // Tabela
-    // -----------------------------
-    doc.autoTable({
-
-        startY: y + 8,
-
-        theme: "grid",
-
-        head: [[
-            "Documento",
-            "Emissão",
-            "Validação",
-            "Referência",
-            "Notas",
-            "Valor"
-        ]],
-
-        body: linhas,
-
-        styles: {
-            font: "helvetica",
-            fontSize: 8,
-            cellPadding: 2,
-            valign: "middle",
-            overflow: "linebreak",
-            lineWidth: 0.1
-        },
-
-        headStyles: {
-            fillColor: [0, 102, 204],
-            textColor: 255,
-            fontStyle: "bold",
-            halign: "center",
-            valign: "middle"
-        },
-
-        alternateRowStyles: {
-            fillColor: [245, 245, 245]
-        },
-
-        columnStyles: {
-
-            // Documento
-            0: {cellWidth: 30},
-            // Emissão
-            1: {cellWidth: 22, halign: "center"},
-            // Validação
-            2: {cellWidth: 22, halign: "center"},
-            // Referência
-            3: {cellWidth: 35},
-            // Notas
-            4: {cellWidth: "auto"},
-            // Notas
-            5: {cellWidth: 25, halign: "right"}
-        },
-
-        margin: {
-            left: 10,
-            right: 10
-        },
-
-        didDrawPage: function () {
-
-            
-
-        }
-
-    });
-
-    // -----------------------------
-    // Footer: Página X de Y
-    // -----------------------------
-
-    const totalPaginas = doc.getNumberOfPages();
-    const altura = doc.internal.pageSize.height;
-    const largura = doc.internal.pageSize.width;
-
-    for (let i = 1; i <= totalPaginas; i++) {
-
-        doc.setPage(i);
-
-        doc.setDrawColor(180);
-
-        doc.line(
-            10,
-            altura - 12,
-            largura - 10,
-            altura - 12
-        );
-
-
-        doc.setFontSize(8);
-        doc.setTextColor(120);
-
-        // Data à esquerda
-        doc.text(
-            `Data: ${new Date().toLocaleDateString("pt-PT")}`,
-            10,
-            altura - 6
-        );
-
-
-        // Página X de Y à direita
-        doc.text(
-            `Página ${i} de ${totalPaginas}`,
-            largura - 10,
-            altura - 6,
-            {
-                align: "right"
-            }
-        );
-    }
-
-    return {
-      doc,
-      codigo
+  const opcoes = {
+    theme: "grid",
+    margin: { top: yTabela, left: margem, right: margem, bottom: 20 },
+    tableWidth: larguraUtil,
+    showHead: "everyPage",
+    rowPageBreak: "avoid",
+    styles: {
+      font: "helvetica", fontSize: 8, cellPadding: 1.5,
+      textColor: [45, 45, 45], lineColor: [215, 220, 225],
+      lineWidth: 0.1, valign: "top", overflow: "linebreak"
+    },
+    headStyles: {
+      fillColor: azulClaro, textColor: azul, fontStyle: "bold",
+      fontSize: 9, halign: "center", cellPadding: 2.5
+    },
+    alternateRowStyles: { fillColor: cinzento },
+    didDrawPage: desenharCabecalho
   };
+
+  // Informação administrativa, compacta e com quebra automática de texto.
+  const rotulo = content => ({
+    content,
+    styles: { fontStyle: "bold", textColor: azul, fillColor: azulClaro }
+  });
+  const integral = (rot, value) => [
+    rotulo(rot), { content: texto(value), colSpan: 3 }
+  ];
+
+  doc.autoTable({
+    ...opcoes,
+    startY: yTabela,
+    head: [[{ content: "INFORMAÇÃO DO PROCESSO", colSpan: 4,
+      styles: { halign: "left" } }]],
+    body: [
+      integral("Resumo", contexto.resumo),
+      [rotulo("Candidatura"), texto(contexto.candidatura),
+       rotulo("Regime"), texto(contexto.regime)],
+      [rotulo("Contrato"), texto(contexto.contrato),
+       rotulo("Procedimento"), texto(contexto.procedimento)],
+      integral("CPV Principal", contexto.cpv1),
+      integral("CPV Secundário", contexto.cpv2)
+    ],
+    columnStyles: {
+      0: { cellWidth: 29 }, 1: { cellWidth: 66 },
+      2: { cellWidth: 29 }, 3: { cellWidth: 66 }
+    }
+  });
+
+  // Utilizar os formatadores globais; alternativas locais apenas se ausentes.
+  const data = v => {
+    if (!v || String(v).startsWith("0000-")) return "";
+    if (fmt?.date) return fmt.date(v);
+    return formatarData(v);
+  };
+  const moeda = v => fmt?.currency ? fmt.currency(v) : formatarEuro(v);
+
+  const linhas = pontos.map(p => [
+    p.documento ?? "",
+    data(p.data_doc),
+    data(p.data_val),
+    p.refer ?? "",
+    p.notas ?? "",
+    moeda(p.valor)
+  ]);
+
+  // Manter a ordem original dos pontos de controlo, sem excluir registos.
+  let y = doc.lastAutoTable.finalY + 5;
+  if (y + 15 > altura - 20) {
+    doc.addPage();
+    y = yTabela;
+  }
+  doc.autoTable({
+    ...opcoes,
+    startY: y,
+    head: [["Documento", "Emissão", "Validação", "Referência", "Notas", "Valor"]],
+    body: linhas.length ? linhas : [[{
+      content: "Sem pontos de controlo para apresentar.", colSpan: 6
+    }]],
+    columnStyles: {
+      // Total: 190 mm (A4 vertical).
+      0: { cellWidth: 33 },
+      1: { cellWidth: 23, halign: "center" },
+      2: { cellWidth: 23, halign: "center" },
+      3: { cellWidth: 35 },
+      4: { cellWidth: 50 },
+      5: { cellWidth: 26, halign: "right" }
+    },
+    didParseCell: ({ section, column, cell }) => {
+      if (section === "body" && column.index === 5 &&
+          /^[-−]/.test(cell.text.join("").trim())) {
+        cell.styles.textColor = [190, 30, 30];
+        cell.styles.fontStyle = "bold";
+      }
+    }
+  });
+
+  // Rodapé comum ao relatório de faturação, em todas as páginas.
+  const totalPaginas = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPaginas; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(190, 195, 200);
+    doc.setLineWidth(0.2);
+    doc.line(margem, altura - 14, largura - margem, altura - 14);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Taviraverde, E.M. | Emitido em: " + dataEmissao, margem, altura - 9);
+    doc.text("Página " + i + " de " + totalPaginas, largura - margem,
+      altura - 9, { align: "right" });
+  }
+
+  doc.setProperties({
+    title: "Relatório das Fases - " + nomeProcesso,
+    subject: nomeProcesso,
+    author: "Taviraverde, E.M.",
+    creator: "Sistema de Gestão de Processos"
+  });
+
+  return { doc, codigo };
 }
 
 async function previewFases() {
@@ -257,6 +235,26 @@ function imprimeRelatorio() {
       new URLSearchParams(window.location.search)
           .get('codigoProcesso') ||
       '';
+
+  // ==================================================
+  // INFORMAÇÃO ADMINISTRATIVA — dados já carregados no processo
+  // ==================================================
+  // A consulta do relatório continua síncrona e abre diretamente o PDF.
+  // Não repetir pedidos ao servidor, nem depender da validação das fases.
+  const inicial = typeof dadosIniciais !== 'undefined' ? dadosIniciais : null;
+  const p = inicial?.processo;
+  const mesmoProcesso = p && (!codigoProcesso ||
+      String(p.proces_check ?? '') === String(codigoProcesso));
+  const contexto = mesmoProcesso ? (inicial.fases?.contexto ?? {}) : {};
+  const dados = mesmoProcesso ? p : {};
+  const texto = v => String(v ?? '').trim() || '—';
+  const cpv = (codigo, nome, alternativa) =>
+      [codigo, nome].map(v => String(v ?? '').trim()).filter(Boolean).join(' - ')
+      || (String(alternativa ?? '').trim() === '-' ? '' : alternativa);
+  const fmt = window.AppFormatters;
+  const moeda = v => fmt?.currency ? fmt.currency(v) : formatarEuro(v);
+  const data = v => /^\d{4}-\d{2}-\d{2}(?:$|[ T])/.test(v) && fmt?.date
+      ? fmt.date(v) : v;
 
   // ==================================================
   // CONFIGURAÇÃO DO PDF — A4 VERTICAL
@@ -333,8 +331,6 @@ function imprimeRelatorio() {
       'IVA'
   ]];
 
-  const corpo = [];
-
   // ==================================================
   // AGRUPAR DOCUMENTOS POR ENTIDADE
   // ==================================================
@@ -410,10 +406,10 @@ function imprimeRelatorio() {
 
           celulas[0],                // Expediente
           celulas[3],                // Auto
-          celulas[2],                // Data
+          data(celulas[2]),          // Data
           celulas[1],                // Documento
-          formatarEuro(valor / 100), // Valor
-          formatarEuro(iva / 100)    // IVA
+          moeda(valor / 100), // Valor
+          moeda(iva / 100)    // IVA
 
       ]);
 
@@ -459,7 +455,7 @@ function imprimeRelatorio() {
       fontStyle: 'bold',
       fontSize: 9,
       halign: 'left',
-      cellPadding: 2.5
+      cellPadding: 2
   };
 
   const estiloSubtotal = {
@@ -467,7 +463,7 @@ function imprimeRelatorio() {
       textColor: azul,
       fontStyle: 'bold',
       halign: 'right',
-      cellPadding: 2.5
+      cellPadding: 2
   };
 
   const estiloTotal = {
@@ -478,99 +474,13 @@ function imprimeRelatorio() {
       cellPadding: 3
   };
 
-  // ==================================================
-  // CONSTRUIR CORPO DO RELATÓRIO
-  // ==================================================
-
-  gruposOrdenados.forEach(grupo => {
-
-      // ----------------------------------------------
-      // CABEÇALHO DA ENTIDADE
-      // ----------------------------------------------
-
-      const quantidade = grupo.documentos.length;
-
-      corpo.push([{
-
-          content:
-              grupo.entidade.toLocaleUpperCase('pt-PT') +
-              '  (' + quantidade +
-              (quantidade === 1
-                  ? ' documento)'
-                  : ' documentos)'),
-
-          colSpan: 6,
-          styles: estiloGrupo
-
-      }]);
-
-      // ----------------------------------------------
-      // DOCUMENTOS DA ENTIDADE
-      // ----------------------------------------------
-
-      grupo.documentos.forEach(documento => {
-
-          corpo.push(documento);
-
-      });
-
-      // ----------------------------------------------
-      // SUBTOTAL DA ENTIDADE
-      // ----------------------------------------------
-
-      corpo.push([
-
-          {
-              content: 'SUBTOTAL',
-              colSpan: 4,
-              styles: estiloSubtotal
-          },
-
-          {
-              content: formatarEuro(
-                  grupo.totalValor / 100
-              ),
-              styles: estiloSubtotal
-          },
-
-          {
-              content: formatarEuro(
-                  grupo.totalIVA / 100
-              ),
-              styles: estiloSubtotal
-          }
-
-      ]);
-
-  });
-
-  // ==================================================
-  // TOTAL GERAL DO PROCESSO
-  // ==================================================
-
-  corpo.push([
-
-      {
-          content: 'TOTAL GERAL',
-          colSpan: 4,
-          styles: estiloTotal
-      },
-
-      {
-          content: formatarEuro(
-              totalGeralValor / 100
-          ),
-          styles: estiloTotal
-      },
-
-      {
-          content: formatarEuro(
-              totalGeralIVA / 100
-          ),
-          styles: estiloTotal
-      }
-
-  ]);
+  // Os nomes e cabeçalhos das colunas formam um cabeçalho de duas
+  // linhas por fornecedor, repetido automaticamente nas páginas seguintes.
+  const subtotal = (label, valor, iva, estilo) => [
+      { content: label, colSpan: 4, styles: estilo },
+      { content: moeda(valor / 100), styles: estilo },
+      { content: moeda(iva / 100), styles: estilo }
+  ];
 
   // ==================================================
   // CABEÇALHO DO RELATÓRIO
@@ -650,154 +560,146 @@ function imprimeRelatorio() {
   }
 
   // ==================================================
-  // GERAR TABELA PDF
+  // QUADRO ADMINISTRATIVO — identidade visual aprovada
   // ==================================================
+  const azulClaro = [225, 232, 239];
+  const rotulo = content => ({
+      content,
+      styles: {
+          fontStyle: 'bold', textColor: azul, fillColor: azulClaro
+      }
+  });
+  const integral = (rot, value) => [
+      rotulo(rot), { content: texto(value), colSpan: 3 }
+  ];
+
+  const informacao = mesmoProcesso ? [
+      integral('Resumo', dados.proces_obs ?? contexto.resumo),
+      [rotulo('Candidatura'), texto(dados.proces_cand ?? contexto.candidatura),
+       rotulo('Regime'), texto(dados.proced_regime ?? contexto.regime)],
+      [rotulo('Contrato'), texto(dados.proced_contrato ?? contexto.contrato),
+       rotulo('Procedimento'), texto(dados.proced_escolha ?? contexto.procedimento)],
+      integral('CPV Principal', cpv(dados.proces_18cpv1, dados.cpv1_nome, contexto.cpv1)),
+      integral('CPV Secundário', cpv(dados.proces_18cpv2, dados.cpv2_nome, contexto.cpv2))
+  ] : [integral('Processo', nomeProcesso)];
+
+  // Contagem e montantes globais (REF excluído dos totais, tal como antes).
+  informacao.push(
+      [rotulo('Documentos'), String(linhas.length),
+       rotulo('Entidades'), String(grupos.size)],
+      [rotulo('Valor total'), moeda(totalGeralValor / 100),
+       rotulo('IVA total'), moeda(totalGeralIVA / 100)]
+  );
 
   doc.autoTable({
-
-      head: cabecalho,
-      body: corpo,
-
       startY: inicioTabela,
-
-      margin: {
-          top: inicioTabela,
-          left: margem,
-          right: margem,
-          bottom: 20
-      },
-
+      margin: { top: inicioTabela, left: margem, right: margem, bottom: 20 },
       theme: 'grid',
-
-      showHead: 'everyPage',
-
-      rowPageBreak: 'avoid',
-
       tableWidth: larguraUtil,
-
-      // ----------------------------------------------
-      // ESTILO GERAL
-      // ----------------------------------------------
-
+      showHead: 'everyPage',
+      rowPageBreak: 'avoid',
+      head: [[{ content: 'INFORMAÇÃO DO PROCESSO', colSpan: 4 }]],
+      body: informacao,
       styles: {
-          font: 'helvetica',
-          fontSize: 8,
-          cellPadding: 1.5,
-          textColor: [45, 45, 45],
-          lineColor: [215, 220, 225],
-          lineWidth: 0.1,
-          valign: 'middle',
-          overflow: 'linebreak'
+          font: 'helvetica', fontSize: 8, cellPadding: 1.5,
+          textColor: [45, 45, 45], lineColor: [215, 220, 225],
+          lineWidth: 0.1, valign: 'top', overflow: 'linebreak'
       },
-
-      // ----------------------------------------------
-      // CABEÇALHO DAS COLUNAS
-      // ----------------------------------------------
-
       headStyles: {
-          fillColor: [225, 232, 239],
-          textColor: azul,
-          fontStyle: 'bold',
-          fontSize: 9,
-          halign: 'center',
-          cellPadding: 2.5
+          fillColor: azulClaro, textColor: azul, fontStyle: 'bold',
+          fontSize: 9, halign: 'left', cellPadding: 2.5
       },
-
-      alternateRowStyles: {
-          fillColor: [248, 249, 250]
-      },
-
-      // ----------------------------------------------
-      // LARGURAS E ALINHAMENTOS
-      // Total: 190 mm (A4 vertical)
-      // ----------------------------------------------
-
+      alternateRowStyles: { fillColor: [248, 249, 250] },
       columnStyles: {
-
-          // Expediente
-          0: {
-              cellWidth: 34,
-              halign: 'left'
-          },
-
-          // Auto
-          1: {
-              cellWidth: 14,
-              halign: 'center'
-          },
-
-          // Data
-          2: {
-              cellWidth: 25,
-              halign: 'center'
-          },
-
-          // Documento
-          3: {
-              cellWidth: 47,
-              halign: 'left'
-          },
-
-          // Valor
-          4: {
-              cellWidth: 37,
-              halign: 'right'
-          },
-
-          // IVA
-          5: {
-              cellWidth: 33,
-              halign: 'right'
-          }
-
+          0: { cellWidth: 29 }, 1: { cellWidth: 66 },
+          2: { cellWidth: 29 }, 3: { cellWidth: 66 }
       },
+      didDrawPage: desenharCabecalho
+  });
 
-      // ----------------------------------------------
-      // DESTACAR VALORES NEGATIVOS
-      // ----------------------------------------------
-
-      didParseCell: function (data) {
-
-          if (
-              data.section === 'body' &&
-              data.column.index >= 4
-          ) {
-
-              const texto = data.cell.text
-                  .join('')
-                  .trim();
-
-              if (
-                  texto.startsWith('-') ||
-                  texto.startsWith('−')
-              ) {
-
-                  const fundo = data.cell.styles.fillColor;
-
-                  const fundoAzul =
-                      Array.isArray(fundo) &&
-                      fundo.join(',') === azul.join(',');
-
-                  data.cell.styles.textColor = fundoAzul
-                      ? [255, 200, 200]
-                      : [190, 30, 30];
-
-              }
-
-          }
-
+  // ==================================================
+  // FATURAÇÃO — uma tabela por fornecedor
+  // ==================================================
+  const opcoesFaturacao = {
+      margin: {
+          top: inicioTabela, left: margem, right: margem, bottom: 20
       },
+      theme: 'grid',
+      showHead: 'everyPage',
+      rowPageBreak: 'avoid',
+      tableWidth: larguraUtil,
+      styles: {
+          font: 'helvetica', fontSize: 8, cellPadding: 1.5,
+          textColor: [45, 45, 45], lineColor: [215, 220, 225],
+          lineWidth: 0.1, valign: 'middle', overflow: 'linebreak'
+      },
+      // Cabeçalho secundário mais suave do que a faixa do fornecedor.
+      headStyles: {
+          fillColor: [246, 248, 250],
+          textColor: [65, 90, 110],
+          fontStyle: 'bold',
+          fontSize: 8,
+          halign: 'center',
+          cellPadding: 1
+      },
+      alternateRowStyles: { fillColor: [248, 249, 250] },
+      // Total: 190 mm (A4 vertical).
+      columnStyles: {
+          0: { cellWidth: 34, halign: 'left' },
+          1: { cellWidth: 14, halign: 'center' },
+          2: { cellWidth: 25, halign: 'center' },
+          3: { cellWidth: 47, halign: 'left' },
+          4: { cellWidth: 37, halign: 'right' },
+          5: { cellWidth: 33, halign: 'right' }
+      },
+      didParseCell: ({ section, column, cell }) => {
+          if (section !== 'body' || column.index < 4 ||
+              !/^[-−]/.test(cell.text.join('').trim())) return;
+          const fundo = cell.styles.fillColor;
+          const fundoAzul = Array.isArray(fundo) &&
+              fundo.join(',') === azul.join(',');
+          cell.styles.textColor = fundoAzul ? [255, 200, 200] : [190, 30, 30];
+          cell.styles.fontStyle = 'bold';
+      },
+      didDrawPage: desenharCabecalho
+  };
 
-      // ----------------------------------------------
-      // CABEÇALHO EM TODAS AS PÁGINAS
-      // ----------------------------------------------
-
-      didDrawPage: function () {
-
-          desenharCabecalho();
-
+  let inicioFaturacao = doc.lastAutoTable.finalY + 5;
+  for (const grupo of gruposOrdenados) {
+      // Evitar iniciar um grupo quando não cabe o seu cabeçalho e uma linha.
+      // O AutoTable gere as quebras adicionais dos nomes/documentos longos.
+      if (inicioFaturacao + 18 > alturaPagina - 20) {
+          doc.addPage();
+          inicioFaturacao = inicioTabela;
       }
+      const quantidade = grupo.documentos.length;
+      const nome = grupo.entidade.toLocaleUpperCase('pt-PT') + '  (' +
+          quantidade + (quantidade === 1 ? ' documento)' : ' documentos)');
+      doc.autoTable({
+          ...opcoesFaturacao,
+          startY: inicioFaturacao,
+          head: [[{ content: nome, colSpan: 6, styles: estiloGrupo }],
+                 cabecalho[0]],
+          body: [
+              ...grupo.documentos,
+              subtotal('SUBTOTAL', grupo.totalValor, grupo.totalIVA, estiloSubtotal)
+          ]
+      });
+      inicioFaturacao = doc.lastAutoTable.finalY + 2;
+  }
 
+  // Total geral sem novo cabeçalho de colunas.
+  if (inicioFaturacao + 12 > alturaPagina - 20) {
+      doc.addPage();
+      inicioFaturacao = inicioTabela;
+  }
+  doc.autoTable({
+      ...opcoesFaturacao,
+      startY: inicioFaturacao,
+      showHead: 'never',
+      // Manter as seis colunas da faturação, mesmo com colSpan no total.
+      head: cabecalho,
+      body: [subtotal('TOTAL GERAL', totalGeralValor, totalGeralIVA, estiloTotal)]
   });
 
   // ==================================================
@@ -806,7 +708,7 @@ function imprimeRelatorio() {
 
   let posicaoY = doc.lastAutoTable.finalY + 7;
 
-  if (posicaoY + 10 > alturaPagina - 20) {
+  if (posicaoY + 5 > alturaPagina - 20) {
 
       doc.addPage();
 
@@ -820,20 +722,11 @@ function imprimeRelatorio() {
   doc.setFontSize(9);
   doc.setTextColor(80, 80, 80);
 
+  doc.setFontSize(8);
   doc.text(
-      'Total de documentos: ' + linhas.length +
-      '  |  Total de entidades: ' + grupos.size,
+      'Nota: Os subtotais e o total geral excluem os documentos REF.',
       margem,
       posicaoY
-  );
-
-  doc.setFontSize(8);
-
-  doc.text(
-      'Nota: Os subtotais e o total geral excluem ' +
-      'os documentos REF.',
-      margem,
-      posicaoY + 5
   );
 
   // ==================================================
@@ -1006,3 +899,20 @@ async function imprimirFichaProcesso() {
         janela.document.body.textContent = "Não foi possível gerar a ficha: " + erro.message;
     }
 }
+
+
+// Compatibilidade com processoResults.js: os botões atuais chamam
+// previewFasesProcesso()/exportarFasesProcesso(), que consultam a função
+// global criarPDFFasesProcesso no momento do clique.
+// Este script é carregado antes de processoResults.js; ligar a rotina
+// após o carregamento de todos os scripts, sem substituir outros módulos.
+(function ligarRelatorioFases() {
+    function instalar() {
+        window.criarPDFFasesProcesso = criarPDFFases;
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', instalar, { once: true });
+    } else {
+        instalar();
+    }
+})();

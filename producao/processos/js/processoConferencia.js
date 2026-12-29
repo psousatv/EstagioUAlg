@@ -333,7 +333,7 @@
     }
     const grupos=new Map();for(const r of raw){r.cent=r.valor==null||!Number.isFinite(Number(r.valor))?null:Math.round(formatadores.number(r.valor)*100);const k=r.fornecedor==null||!Number.isFinite(Number(r.fornecedor))||Number(r.fornecedor)<=0?'?':String(r.fornecedor);if(!grupos.has(k))grupos.set(k,{k,nome:r.nome|| (k==='?'?'Fornecedor não identificado':'Fornecedor '+k),rows:[]});grupos.get(k).rows.push(r);}
     const gs=[...grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));const reservas=reservasPropostas(raw);gs.forEach(g=>{g.assoc=associar(g.rows,g.k!=='?',gs.length===1&&g.k!=='?',reservas);g.s=analisar(g.rows,g.assoc);});
-    host.replaceChildren(el('h5','bg-primary text-white p-3 rounded','Auditoria aos Registos - Proposta vs Adjudicação vs Faturação'));
+    host.replaceChildren(el('h5','bg-primary text-white p-3 rounded','Conferência de lançamentos'));
     const total=analisar(raw), cards=el('div','row mb-3');for(const [label,v] of [['Propostas',`${total.p} · ${formatadores.currency(total.vp/100)}`],['Adjudicações / compras',`${total.a} · ${formatadores.currency(total.va/100)}`],['Faturação líquida',formatadores.currency(total.vf/100)],['Saldo',formatadores.currency((total.va-total.vf)/100)]]){const c=el('div','col-md-3 mb-2'),b=el('div','border rounded p-2');b.append(el('small','text-muted',label),el('div','font-weight-bold'+(label==='Saldo'?(total.va!==total.vf?' text-danger':' text-success'):''),v));c.append(b);cards.append(c);}host.append(cards,el('p','small text-muted','Associações registadas no Access têm prioridade. Na faturação, "Por associar" identifica sugestões sem chave; ligações válidas não repetem notas. Compras Presenciais (9/15/100) dispensam proposta. Totais incluem todo o processo; NC somadas com o sinal registado. Fornecedores com saldo primeiro; no detalhe, prioridade às inconsistências/pendências e ordem por data dentro de cada grupo. Os filtros mostram o conjunto completo quando algum documento corresponde.'));
     const bar=el('div','form-row align-items-end mb-3');
     function campo(label,tag){const w=el('label','col-md mb-2 small',label),n=el(tag,'form-control form-control-sm');w.append(n);bar.append(w);return n;}
@@ -433,7 +433,7 @@
         const info=kpiDados.filter((_,i)=>!temSaldoFornecedor||i!==3).map(x=>x[0]+' '+x[1]).join(' | ')+' | NC: '+s.nc;
         const saldoFornecedor=temSaldoFornecedor?'Saldo '+formatadores.currency((s.va-s.vf)/100):'';
         const avisos=[...s.avisos];if(g.assoc.faturacaoGlobal&&g.assoc.grupos.some(x=>x.f.some(y=>!y.confirmada)))avisos.unshift('Fornecedor e aquisição únicos: documentos sem chave são sugeridos nesta aquisição, mesmo em execução parcial.');if(g.assoc.avisos)avisos.push('Existem pendências, divergências ou associações por confirmar.');
-        conteudo.append(el('div','small mb-1 '+(avisos.length?'text-danger':'text-muted'),avisos.join(' · ')||'Sem divergências globais detetadas nas associações apresentadas.'));
+        conteudo.append(el('div','small mb-1 '+(avisos.length?'text-warning':'text-muted'),avisos.join(' · ')||'Sem divergências globais detetadas nas associações apresentadas.'));
         const cols=['Proposta','Adjudicação / Compra','Faturação'],out=[]; let ultimoNivel=-1;
         if(conjuntos.length){
           const wrap=el('div','table-responsive'),t=el('table','table table-bordered table-sm small mb-1'),head=t.createTHead().insertRow();
@@ -492,14 +492,34 @@
       const doc=new window.jspdf.jsPDF({orientation:'portrait',format:'a4'});
       const largura=doc.internal.pageSize.getWidth(),altura=doc.internal.pageSize.getHeight(),margin=12;
       const opts={margin:{top:15,bottom:15,left:margin,right:margin},styles:{fontSize:8,overflow:'linebreak',cellPadding:1.5, valign:'top'},theme:'grid',rowPageBreak:'avoid',showHead:'everyPage'};
-      let y=14;
-      const vermelho=[184,35,49];
+      let y=12;
+      const vermelho=[184,35,49],azulEscuro=[30,64,96],azulClaro=[222,234,244];
+      const escala=doc.internal.scaleFactor||72/25.4;
       function texto(t,size=9,destaque=false){
         doc.setFont('helvetica',destaque?'bold':'normal');
         doc.setTextColor(...(destaque?vermelho:[0,0,0]));
-        doc.setFontSize(size);const linhas=doc.splitTextToSize(t,largura-2*margin);
-        for(const l of linhas){if(y>altura-18){doc.addPage();y=15;}doc.text(l,margin,y);y+=size*.43+1;}
+        doc.setFontSize(size);
+        const linhas=doc.splitTextToSize(t,largura-2*margin);
+        const alturaLinha=size/escala*1.25;
+        for(const l of linhas){
+          if(y+alturaLinha>altura-15){doc.addPage();y=15;}
+          doc.text(l,margin,y,{baseline:'top'});y+=alturaLinha;
+        }
         y+=2;
+        doc.setFont('helvetica','normal');doc.setTextColor(0,0,0);
+      }
+
+      // Faixas gráficas exclusivamente no PDF, com texto adaptado à largura.
+      function faixa(t,fundo,cor,size=10){
+        const pad=2,alturaLinha=size/escala*1.25;
+        doc.setFont('helvetica','bold');doc.setFontSize(size);
+        const linhas=doc.splitTextToSize(t,largura-2*margin-2*pad);
+        const h=linhas.length*alturaLinha+2*pad;
+        if(y+h>altura-15){doc.addPage();y=15;}
+        doc.setFillColor(...fundo);doc.rect(margin,y,largura-2*margin,h,'F');
+        doc.setTextColor(...cor);
+        for(const [i,l] of linhas.entries())doc.text(l,margin+pad,y+pad+i*alturaLinha,{baseline:'top'});
+        y+=h+2;
         doc.setFont('helvetica','normal');doc.setTextColor(0,0,0);
       }
 
@@ -544,18 +564,28 @@
         else if(typeof cor==='number'||typeof cor==='string')doc.setTextColor(cor);
         else doc.setTextColor(0,0,0);
       }
-      texto('Conferência - Processo '+codigo,13);
-      if(tituloProcesso)texto(tituloProcesso,11);
+      // A identificação completa substitui o título numérico quando disponível.
+      texto('Conferência - '+(tituloProcesso||'Processo '+codigo),13);
       let grupoAnterior=-1;
       for(const g of exportar){
         if(y>altura-65){doc.addPage();y=15;}
-        if(grupoAnterior!==g.nivel){texto(classesFornecedor[g.nivel].label,11,g.nivel===0);grupoAnterior=g.nivel;}
-        texto(g.nome,11);texto(g.info);if(g.saldoFornecedor)texto(g.saldoFornecedor,9,true);if(g.avisos.length)texto(g.avisos.join(' | '),8);
-        for(const bloco of g.out){
-          if(y>altura-45){doc.addPage();y=15;}texto(bloco.grupo+' ('+bloco.linhas.length+')',9);
-          doc.autoTable({...opts,startY:y,head:[g.cols],body:bloco.linhas,columnStyles:{0:{cellWidth:56},1:{cellWidth:56},2:{cellWidth:'auto'}},didParseCell:({section,column,cell})=>{if(section==='head')cell.styles.fillColor=[[108,117,125],[0,86,179],[40,125,73]][column.index];},willDrawCell:prepararDestaques,didDrawCell:desenharDestaques});y=doc.lastAutoTable.finalY+8;
+        if(grupoAnterior!==g.nivel){
+          faixa(classesFornecedor[g.nivel].label,azulEscuro,[255,255,255],11);
+          grupoAnterior=g.nivel;
         }
-        if(g.livresPDF.length){if(y>altura-45){doc.addPage();y=15;}texto('Movimentos não associados ('+g.livresPDF.length+')');doc.autoTable({...opts,startY:y,head:[['Propostas','Faturação','Motivo']],body:g.livresPDF});y=doc.lastAutoTable.finalY+8;}
+        faixa(g.nome,azulClaro,azulEscuro,10);
+        if(g.saldoFornecedor)texto(g.saldoFornecedor,9,true);
+        // Manter a ordem por prioridade, sem imprimir os subtítulos nem repetir
+        // o cabeçalho das três colunas para cada bloco do mesmo fornecedor.
+        const linhas=g.out.flatMap(bloco=>bloco.linhas);
+        if(linhas.length){
+          doc.autoTable({...opts,startY:y,head:[g.cols],body:linhas,columnStyles:{0:{cellWidth:56},1:{cellWidth:56},2:{cellWidth:'auto'}},didParseCell:({section,column,cell})=>{if(section==='head')cell.styles.fillColor=[[108,117,125],[0,86,179],[40,125,73]][column.index];},willDrawCell:prepararDestaques,didDrawCell:desenharDestaques});y=doc.lastAutoTable.finalY+6;
+        }
+        if(g.livresPDF.length){
+          if(y>altura-45){doc.addPage();y=15;}
+          texto('Movimentos não associados ('+g.livresPDF.length+')');
+          doc.autoTable({...opts,startY:y,head:[['Propostas','Faturação','Motivo']],body:g.livresPDF});y=doc.lastAutoTable.finalY+6;
+        }
       }
       const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.text(i+' / '+n,largura-margin,altura-8,{align:'right'});}
       // Igual ao preview do relatório de fases: visualizar em vez de descarregar.
