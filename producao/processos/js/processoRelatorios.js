@@ -354,9 +354,12 @@ function imprimeRelatorio() {
           (linha.dataset.entidade || '').trim() ||
           'Entidade não identificada';
 
+      const entidade_nif = (linha.dataset.nif || '').trim();
+
       const chaveEntidade =
           entidade.toLocaleUpperCase('pt-PT');
 
+          
       // ----------------------------------------------
       // IDENTIFICAÇÃO DO DOCUMENTO
       // ----------------------------------------------
@@ -388,6 +391,7 @@ function imprimeRelatorio() {
 
           grupos.set(chaveEntidade, {
               entidade: entidade,
+              nif: entidade_nif,
               documentos: [],
               totalValor: 0,
               totalIVA: 0
@@ -396,6 +400,11 @@ function imprimeRelatorio() {
       }
 
       const grupo = grupos.get(chaveEntidade);
+
+      // Preencher o NIF caso não tenha sido identificado anteriormente.
+        if (!grupo.nif && entidade_nif) {
+            grupo.nif = entidade_nif;
+        }
 
       // ----------------------------------------------
       // GUARDAR DOCUMENTO
@@ -569,7 +578,7 @@ function imprimeRelatorio() {
       tableWidth: larguraUtil,
       showHead: 'everyPage',
       rowPageBreak: 'avoid',
-      head: [[{ content: 'INFORMAÇÃO DO PROCESSO', colSpan: 4 }]],
+      head: [[{ content: 'Informação do Processo', colSpan: 4 }]],
       body: informacao,
       styles: {
           font: 'helvetica', fontSize: 8, cellPadding: 1.5,
@@ -642,8 +651,13 @@ function imprimeRelatorio() {
           inicioFaturacao = inicioTabela;
       }
       const quantidade = grupo.documentos.length;
-      const nome = grupo.entidade.toLocaleUpperCase('pt-PT') + '  (' +
-          quantidade + (quantidade === 1 ? ' documento)' : ' documentos)');
+        const nif = formatarNIF(grupo.nif);
+
+        const nome =
+            grupo.entidade +
+            (nif ? ` [NIF: ${nif}]` : '') +
+            ` (${quantidade} ${quantidade === 1 ? 'documento' : 'documentos'})`;
+            
       doc.autoTable({
           ...opcoesFaturacao,
           startY: inicioFaturacao,
@@ -771,6 +785,7 @@ async function imprimirFichaProcesso() {
             }), {cache: "no-store"})
         ]);
         const ficha = await resposta.json();
+        
         if (!resposta.ok || !ficha.success) throw new Error(ficha.message || "Erro ao obter a ficha.");
         const doc = new window.jspdf.jsPDF("p", "mm", "a4");
         const azul = [33, 70, 102];

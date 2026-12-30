@@ -42,7 +42,14 @@ function formatNumero(valor) {
       maximumFractionDigits: 2,
     })}%`;
   }
-  
+  function formatarNIF(valor) {
+    const nif = String(valor ?? '').replace(/\D/g, '');
+
+    if (nif.length !== 9) return '';
+
+    return nif.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3');
+  }
+
   function escapeHtml(valor) {
     return String(valor ?? "")
       .replaceAll("&", "&amp;")

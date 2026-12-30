@@ -400,7 +400,8 @@ foreach ($grupos as $tipo => $grupo) {
         echo "
         <tr class='linha-documento'
             data-processo='" . escapar($row['processo'] ?? '') . "'
-            data-entidade='" . escapar($row['entidade'] ?? '') . "'>
+            data-entidade='" . escapar($row['entidade'] ?? '') . "'
+            data-nif='" . escapar($row['ent_nif'] ?? '') . "'>
 
             <td class='text-left'>" . escapar($expediente) . "</td>
             <td class='text-left'>" . escapar($documento) . "</td>
