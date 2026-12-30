@@ -50,7 +50,7 @@ window.identificacaoProcesso = {
     }${
       config.pesquisar ? botao("pesquisar", "fas fa-search", "Pesquisar") : ""
     }${
-      config.imprimir ? botao("imprimir", "fas fa-print", "Imprimir") : ""
+      config.imprimir ? botao("imprimir", "fas fa-print", "Ficha do Processo") : ""
     }</div></div>`;
     for (const [acao, callback] of [
       ["atualizar", config.onAtualizar],

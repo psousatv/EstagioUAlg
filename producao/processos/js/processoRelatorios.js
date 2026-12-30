@@ -36,7 +36,7 @@ async function criarPDFFases() {
     doc.setTextColor(...branco);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
-    doc.text("RELATÓRIO DAS FASES DO PROCESSO", margem + 4, 17);
+    doc.text("Relatório das Fases do Processo", margem + 4, 17);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(11);
     doc.text(linhasNome, margem + 4, 24, { lineHeightFactor: 1.28 });
@@ -78,7 +78,7 @@ async function criarPDFFases() {
   doc.autoTable({
     ...opcoes,
     startY: yTabela,
-    head: [[{ content: "INFORMAÇÃO DO PROCESSO", colSpan: 4,
+    head: [[{ content: "Informação do Processo", colSpan: 4,
       styles: { halign: "left" } }]],
     body: [
       integral("Resumo", contexto.resumo),
@@ -509,12 +509,7 @@ function imprimeRelatorio() {
       doc.setTextColor(...branco);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(13);
-
-      doc.text(
-          'RELATÓRIO DE FATURAÇÃO DO PROCESSO',
-          margem + 4,
-          17
-      );
+      doc.text('Relatório de Faturação do Processo', margem + 4, 17);
 
       // ----------------------------------------------
       // DESIGNAÇÃO DO PROCESSO
@@ -523,14 +518,7 @@ function imprimeRelatorio() {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(11);
 
-      doc.text(
-          linhasNomeProcesso,
-          margem + 4,
-          24,
-          {
-              lineHeightFactor: 1.28
-          }
-      );
+      doc.text(linhasNomeProcesso, margem + 4, 24, {lineHeightFactor: 1.28});
 
       // ----------------------------------------------
       // IDENTIFICAÇÃO COMPLEMENTAR
@@ -540,22 +528,9 @@ function imprimeRelatorio() {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
 
-      if (codigoProcesso) {
+      if (codigoProcesso) {doc.text('Processo: ' + codigoProcesso, margem, posicaoInformacao);}
 
-          doc.text(
-              'Processo: ' + codigoProcesso,
-              margem,
-              posicaoInformacao
-          );
-
-      }
-
-      doc.text(
-          'Valores em EUR',
-          larguraPagina - margem,
-          posicaoInformacao,
-          { align: 'right' }
-      );
+      doc.text('Valores em EUR', larguraPagina - margem, posicaoInformacao, { align: 'right' });
 
   }
 
@@ -565,13 +540,9 @@ function imprimeRelatorio() {
   const azulClaro = [225, 232, 239];
   const rotulo = content => ({
       content,
-      styles: {
-          fontStyle: 'bold', textColor: azul, fillColor: azulClaro
-      }
-  });
-  const integral = (rot, value) => [
-      rotulo(rot), { content: texto(value), colSpan: 3 }
-  ];
+      styles: {fontStyle: 'bold', textColor: azul, fillColor: azulClaro}
+    });
+  const integral = (rot, value) => [rotulo(rot), { content: texto(value), colSpan: 3 }];
 
   const informacao = mesmoProcesso ? [
       integral('Resumo', dados.proces_obs ?? contexto.resumo),
@@ -581,7 +552,7 @@ function imprimeRelatorio() {
        rotulo('Procedimento'), texto(dados.proced_escolha ?? contexto.procedimento)],
       integral('CPV Principal', cpv(dados.proces_18cpv1, dados.cpv1_nome, contexto.cpv1)),
       integral('CPV Secundário', cpv(dados.proces_18cpv2, dados.cpv2_nome, contexto.cpv2))
-  ] : [integral('Processo', nomeProcesso)];
+    ] : [integral('Processo', nomeProcesso)];
 
   // Contagem e montantes globais (REF excluído dos totais, tal como antes).
   informacao.push(
@@ -589,7 +560,7 @@ function imprimeRelatorio() {
        rotulo('Entidades'), String(grupos.size)],
       [rotulo('Valor total'), moeda(totalGeralValor / 100),
        rotulo('IVA total'), moeda(totalGeralIVA / 100)]
-  );
+    );
 
   doc.autoTable({
       startY: inicioTabela,
@@ -615,15 +586,13 @@ function imprimeRelatorio() {
           2: { cellWidth: 29 }, 3: { cellWidth: 66 }
       },
       didDrawPage: desenharCabecalho
-  });
+    });
 
   // ==================================================
   // FATURAÇÃO — uma tabela por fornecedor
   // ==================================================
   const opcoesFaturacao = {
-      margin: {
-          top: inicioTabela, left: margem, right: margem, bottom: 20
-      },
+      margin: {top: inicioTabela, left: margem, right: margem, bottom: 20},
       theme: 'grid',
       showHead: 'everyPage',
       rowPageBreak: 'avoid',
@@ -632,7 +601,7 @@ function imprimeRelatorio() {
           font: 'helvetica', fontSize: 8, cellPadding: 1.5,
           textColor: [45, 45, 45], lineColor: [215, 220, 225],
           lineWidth: 0.1, valign: 'middle', overflow: 'linebreak'
-      },
+        },
       // Cabeçalho secundário mais suave do que a faixa do fornecedor.
       headStyles: {
           fillColor: [246, 248, 250],
@@ -641,7 +610,7 @@ function imprimeRelatorio() {
           fontSize: 8,
           halign: 'center',
           cellPadding: 1
-      },
+        },
       alternateRowStyles: { fillColor: [248, 249, 250] },
       // Total: 190 mm (A4 vertical).
       columnStyles: {
@@ -651,7 +620,7 @@ function imprimeRelatorio() {
           3: { cellWidth: 47, halign: 'left' },
           4: { cellWidth: 37, halign: 'right' },
           5: { cellWidth: 33, halign: 'right' }
-      },
+        },
       didParseCell: ({ section, column, cell }) => {
           if (section !== 'body' || column.index < 4 ||
               !/^[-−]/.test(cell.text.join('').trim())) return;
@@ -660,9 +629,9 @@ function imprimeRelatorio() {
               fundo.join(',') === azul.join(',');
           cell.styles.textColor = fundoAzul ? [255, 200, 200] : [190, 30, 30];
           cell.styles.fontStyle = 'bold';
-      },
+        },
       didDrawPage: desenharCabecalho
-  };
+    };
 
   let inicioFaturacao = doc.lastAutoTable.finalY + 5;
   for (const grupo of gruposOrdenados) {
@@ -682,25 +651,25 @@ function imprimeRelatorio() {
                  cabecalho[0]],
           body: [
               ...grupo.documentos,
-              subtotal('SUBTOTAL', grupo.totalValor, grupo.totalIVA, estiloSubtotal)
+              subtotal('SubTotal', grupo.totalValor, grupo.totalIVA, estiloSubtotal)
           ]
       });
       inicioFaturacao = doc.lastAutoTable.finalY + 2;
-  }
+    }
 
   // Total geral sem novo cabeçalho de colunas.
   if (inicioFaturacao + 12 > alturaPagina - 20) {
       doc.addPage();
       inicioFaturacao = inicioTabela;
-  }
+    }
   doc.autoTable({
       ...opcoesFaturacao,
       startY: inicioFaturacao,
       showHead: 'never',
       // Manter as seis colunas da faturação, mesmo com colSpan no total.
       head: cabecalho,
-      body: [subtotal('TOTAL GERAL', totalGeralValor, totalGeralIVA, estiloTotal)]
-  });
+      body: [subtotal('Total Geral', totalGeralValor, totalGeralIVA, estiloTotal)]
+    });
 
   // ==================================================
   // INFORMAÇÃO COMPLEMENTAR
@@ -711,23 +680,17 @@ function imprimeRelatorio() {
   if (posicaoY + 5 > alturaPagina - 20) {
 
       doc.addPage();
-
       desenharCabecalho();
-
       posicaoY = inicioTabela;
 
-  }
+    }
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(80, 80, 80);
 
   doc.setFontSize(8);
-  doc.text(
-      'Nota: Os subtotais e o total geral excluem os documentos REF.',
-      margem,
-      posicaoY
-  );
+  doc.text('Nota: Os subtotais e o total geral excluem os documentos REF.', margem, posicaoY);
 
   // ==================================================
   // RODAPÉ E NUMERAÇÃO DAS PÁGINAS
@@ -761,22 +724,13 @@ function imprimeRelatorio() {
       doc.setFontSize(8);
       doc.setTextColor(100, 100, 100);
 
-      doc.text(
-          'Taviraverde, E.M. | Emitido em: ' + dataEmissao,
-          margem,
-          alturaPagina - 9
-      );
+      doc.text('Taviraverde, E.M. | Emitido em: ' + dataEmissao, margem, alturaPagina - 9);
 
       // ----------------------------------------------
       // NUMERAÇÃO DE PÁGINAS
       // ----------------------------------------------
 
-      doc.text(
-          'Página ' + pagina + ' de ' + totalPaginas,
-          larguraPagina - margem,
-          alturaPagina - 9,
-          { align: 'right' }
-      );
+      doc.text('Página ' + pagina + ' de ' + totalPaginas, larguraPagina - margem, alturaPagina - 9, { align: 'right' });
 
   }
 
@@ -790,17 +744,14 @@ function imprimeRelatorio() {
       subject: nomeProcesso,
       author: 'Taviraverde, E.M.',
       creator: 'Sistema de Gestão de Processos'
-
-  });
+    
+    });
 
   // ==================================================
   // ABRIR PDF NUM NOVO SEPARADOR
   // ==================================================
 
-  window.open(
-      doc.output('bloburl'),
-      '_blank'
-  );
+  window.open(doc.output('bloburl'), '_blank');
 
 }
 
@@ -830,7 +781,7 @@ async function imprimirFichaProcesso() {
             String(v).substring(0,10).replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3-$2-$1");
         const moeda = v => v == null || v === "" || !Number.isFinite(Number(v)) ? "—" :
             new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(Number(v)).replace(/\s/g," ");
-        const parse = html => new DOMParser().parseFromString(html || "", "text/html");
+        
         const tabela = (titulo, head, body, columnStyles = {}) => {
             if (y > 250) { doc.addPage(); y = 16; }
             doc.setFont("helvetica","bold"); doc.setFontSize(11);
@@ -847,21 +798,94 @@ async function imprimirFichaProcesso() {
         };
         doc.setFillColor(...azul); doc.rect(margem,10,186,20,"F");
         doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(14);
-        doc.text("FICHA DO PROCEDIMENTO",margem+4,19);
+        doc.text("Ficha do Procedimento",margem+4,19);
         doc.setFontSize(9); doc.text("Taviraverde, E.M.",margem+4,25);
         y=37; doc.setTextColor(...azul); doc.setFontSize(10);
         const identificacao=doc.splitTextToSize(`${texto(dados.processo.proces_padm)} · Processo n.º ${texto(dados.processo.proces_check)}\n${texto(dados.processo.proces_nome)}`,186);
         doc.text(identificacao,margem,y); y+=identificacao.length*5+5;
-        const resumo=parse(dados.resumo);
-        const campos=resumo.querySelectorAll("fieldset");
-        if (!campos.length) throw new Error("Resumo do procedimento indisponível.");
-        for (const campo of campos) {
-            const linhas=[];
-            for (const rotulo of campo.querySelectorAll(".col-md-2")) {
-                linhas.push([texto(rotulo.textContent),texto(rotulo.nextElementSibling?.textContent)]);
-            }
-            tabela(texto(campo.querySelector("legend")?.textContent),["Campo","Informação"],linhas,{0:{cellWidth:48}});
+        // ==================================================
+        // RESUMO DO PROCEDIMENTO — DADOS JSON
+        // ==================================================
+
+        const p = dados.processo;
+
+        if (!p) {
+            throw new Error("Dados do procedimento indisponíveis.");
         }
+
+        const t = campo => texto(p[campo]);
+        const m = campo => moeda(p[campo]);
+        const d = campo => data(p[campo]);
+
+        tabela("Dados Genéricos do Processo", 
+            ["Campo", "Informação"], [
+                ["Registo", d("proces_data_enquadramento")],
+                ["Aprovação", d("proces_data_aprovacao")],
+                ["Proc. Administrativo", t("proces_padm")],
+                ["Identificação", t("proces_check")],
+                ["Designação", t("proces_nome")],
+                ["Descrição", t("proces_obs")],
+                ["Adjudicatária", t("ent_nome")],
+                ["NIF", t("ent_nif")],
+                ["Alvará", t("ent_alvara")],
+                ["Consignação", d("proces_data_csgn")],
+                ["Estado", t("proces_estado_nome")],
+                ["Data de adjudicação", d("proces_data_adjudicacao")],
+                ["Valor adjudicado", m("proces_val_adjudicacoes")],
+                ["Prazo de execução", 
+                    p.proces_prz_exec == null ? "—" :
+                    p.proces_prz_exec + " dias"]
+            ], {
+                0: { cellWidth: 48 }
+            }
+        );
+
+        tabela("Enquadramento Legal",
+            ["Campo", "Informação"], [
+                ["Regime", t("proced_regime")],
+                ["Publicação", d("proces_data_pub_se")],
+                ["Setores Especiais", t("proces_linha_se")],
+                ["Contrato", t("proced_contrato")],
+                ["Procedimento", t("proced_escolha")],
+                ["Limite", m("proced_limite")],
+                ["CPV Principal", 
+                    [p.proces_18cpv1, p.cpv1_nome]
+                        .filter(Boolean).join(" - ") || "—"],
+                ["CPV Secundário", 
+                    [p.proces_18cpv2, p.cpv2_nome]
+                        .filter(Boolean).join(" - ") || "—"],
+                ["Valor Base", m("proces_val_base")],
+                ["Valor Máximo", m("proces_val_max")]
+            ], {
+                0: { cellWidth: 48 }
+            }
+        );
+
+        tabela("Orçamento",
+            ["Campo", "Informação"], [
+                ["Departamento", t("dep_nome")],
+                ["Ano", t("proces_orc_ano")],
+                ["Linha Orçamental", t("proces_linha_orc")],
+                ["Área de Atuação", t("proces_orc_actividade")],
+                ["Rubrica", t("proces_orc_rubrica")]
+            ], {
+                0: { cellWidth: 48 }
+            }
+        );
+
+        tabela("Financiamento",
+            ["Campo", "Informação"], [
+                ["Candidatura", t("proces_cand")],
+                ["Contrato", t("proces_cand_cnt")],
+                ["Aprovado", m("proces_cand_elegivel")],
+                ["Autofinanciamento", m("proces_cand_nao_elegivel")],
+                ["Faturado", m("proces_val_faturacao")],
+                ["Pedido", m("proces_cand_fundo")],
+                ["Reembolsado", m("proces_cand_recebido")]
+            ], {
+                0: { cellWidth: 48 }
+            }
+        );
         const fases=dados.fases || {};
         tabela("Fases e pontos de controlo",["Documento","Emissão","Validação","Referência","Notas","Valor"],
             fases.erro ? [[fases.erro,"","","","",""]] :
@@ -872,14 +896,27 @@ async function imprimirFichaProcesso() {
                 [h.historico_descr_nome,h.historico_doc,h.historico_num].filter(Boolean).join(" / "),
                 moeda(h.historico_valor),[h.historico_obs,h.historico_notas].filter(Boolean).join("\n")]),
             {0:{cellWidth:20},1:{cellWidth:20},3:{cellWidth:25,halign:"right"}});
-        const relacoes=parse(dados.relacoes);
-        const cartao=[...relacoes.querySelectorAll(".card")].find(c=>c.querySelector(".card-header")?.textContent.includes("Processos Relacionados"));
-        tabela("Processos relacionados",["Estado","Procedimento"],
-            cartao ? [...cartao.querySelectorAll("li")].map(li=>{
-                const estado=li.querySelector(".badge"); const nome=li.cloneNode(true);
-                nome.querySelector(".badge")?.remove();
-                return [texto(estado?.textContent),texto(nome.textContent)];
-            }) : [["—","Secção indisponível"]],{0:{cellWidth:45}});
+        // ==================================================
+        // PROCESSOS RELACIONADOS — DADOS JSON
+        // ==================================================
+
+        const relacoes = Array.isArray(dados.relacoes)
+            ? dados.relacoes
+            : [];
+
+        tabela(
+            "Processos relacionados",
+            ["Estado", "Procedimento"],
+            dados.erros?.relacoes
+                ? [["—", dados.erros.relacoes]]
+                : relacoes.map(r => [
+                    texto(r.proces_estado_nome),
+                    texto(r.proces_nome)
+                ]),
+            {
+                0: { cellWidth: 45 }
+            }
+        );
         const a=ficha.financeiro.adjudicado, b=ficha.financeiro.faturado;
         const saldo=a!=null && b!=null && a!=="" && b!=="" && Number.isFinite(Number(a)) && Number.isFinite(Number(b)) ? Number(a)-Number(b) : null;
         tabela("Síntese financeira — valores registados no processo",["Indicador","Valor"],[
