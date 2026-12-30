@@ -5,8 +5,8 @@
     let dados = [],
         pedido = 0,
         anoCarregado = null;
-    const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-    const moeda = (v) => formatCurrency(num(v));
+    const num = (v) => AppFormatters.number(v);
+    const moeda = (v) => AppFormatters.currency(v);
     const especial = (p) => p.proced_regime === 'Setores Especiais';
     const soma = (a, k) => a.reduce((s, r) => s + num(r[k]), 0);
     const el = (tag, texto = '', classe = '') => {
@@ -33,6 +33,13 @@
             Encerrada: 'success',
             'Em Preparação': 'warning',
         }[e] || 'info');
+    const taxa = (valor, base) => AppFormatters.percentagem(base ? 100 * valor / base : 0);
+    const coresPDF = {
+        danger: [[220, 53, 69], [255, 255, 255]],
+        success: [[40, 167, 69], [255, 255, 255]],
+        warning: [[255, 193, 7], [33, 37, 41]],
+        info: [[23, 162, 184], [255, 255, 255]],
+    };
     function opcoes(id, valores, atual, todos = false) {
         const s = $id(id);
         s.replaceChildren();
@@ -53,11 +60,11 @@
         const k = $id('kpis');
         k.replaceChildren();
 
-        const percentagemComprometido =
-            AppFormatters.percentagem(p ? (100 * c) / p : 0) + ' do publicado';
+        const percentagemmComprometido =
+            taxa(c, p) + ' do publicado';
 
-        const percentagemFaturado =
-            AppFormatters.percentagem(c ? (100 * f) / c : 0) + ' do comprometido';
+        const percentagemmFaturado =
+            taxa(f, c) + ' do comprometido';
 
         const indicadores = [
             ['Publicado', p],
@@ -74,13 +81,13 @@
             // Título do indicador
             const titulo = el('small', t, 'text-muted');
 
-            // Percentagem na mesma linha do título
+            // percentagemm na mesma linha do título
             if (t === 'Comprometido') {
-                titulo.append(el('span', ' — ' + percentagemComprometido, 'text-muted'));
+                titulo.append(el('span', ' — ' + percentagemmComprometido, 'text-muted'));
             }
 
             if (t === 'Faturado') {
-                titulo.append(el('span', ' — ' + percentagemFaturado, 'text-muted'));
+                titulo.append(el('span', ' — ' + percentagemmFaturado, 'text-muted'));
             }
 
             // Valor financeiro
@@ -283,8 +290,8 @@
             const dinheiro = (v) => moeda(v).replace(/[\u00a0\u202f]/g, ' ');
             const resumo = [
                 ['Publicado', p],
-                ['Comprometido', c],
-                ['Faturado', f],
+                ['Comprometido', c, taxa(c, p) + ' do publicado'],
+                ['Faturado', f, taxa(f, c) + ' do comprometido'],
                 ['Saldo por comprometer', p - c],
             ];
             const titulo = 'Plano Anual de Obras, Investimentos e Aquisições';
@@ -301,38 +308,30 @@
             doc.text(subtitulo, margem, 27);
             let y = 30 + subtitulo.length * 5;
             const w = (largura - 2 * margem - 9) / 4;
-            resumo.forEach(([label, valor], i) => {
+            resumo.forEach(([label, valor, nota], i) => {
                 const x = margem + i * (w + 3);
                 doc.setFillColor(242, 245, 248);
-                doc.roundedRect(x, y, w, 19, 1, 1, 'F');
+                doc.roundedRect(x, y, w, 24, 1, 1, 'F');
+                doc.setFont('helvetica', 'normal');
                 doc.setTextColor(85);
                 doc.setFontSize(10);
                 doc.text(label, x + 3, y + 6);
+                if (nota) {
+                    doc.setFontSize(9);
+                    doc.text(nota, x + 3, y + 11);
+                }
                 doc.setTextColor(25);
                 doc.setFontSize(13);
                 doc.setFont('helvetica', 'bold');
-                doc.text(dinheiro(valor), x + 3, y + 14);
-                doc.setFont('helvetica', 'normal');
+                doc.text(dinheiro(valor), x + 3, y + 19);
             });
-            doc.setFontSize(10);
-            doc.text(
-                'Taxa de compromisso: ' +
-                    (p
-                        ? ((100 * c) / p).toLocaleString('pt-PT', {
-                              maximumFractionDigits: 2,
-                          }) + '%'
-                        : '—'),
-                margem,
-                y + 25
-            );
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(9);
-            doc.setTextColor(110, 110, 110);
-            doc.text('Valores Líquidos de IVA', 14, y);
-            doc.setTextColor(0, 0, 0);
-            y += 6;
+            doc.setTextColor(110);
+            doc.text('Valores Líquidos de IVA', margem, y + 29);
+            doc.setTextColor(0);
             doc.autoTable({
-                startY: y + 30,
+                startY: y + 33,
                 margin: { top: 16, bottom: 18, left: margem, right: margem },
                 head: [
                     [
@@ -346,7 +345,7 @@
                     ],
                 ],
                 body: dados.map((r) => [
-                    r.estado ?? '',
+                    r.estado || '—',
                     r.linha_se ?? '',
                     r.linha_orcamento ?? '',
                     r.descritivo ?? '',
@@ -379,11 +378,42 @@
                     textColor: 30,
                     fontStyle: 'bold',
                 },
+                didParseCell: (data) => {
+                    if (data.section !== 'body' || data.column.index !== 0) return;
+                    data.cell.styles.fontSize = 8;
+                    data.cell.styles.fontStyle = 'bold';
+                    data.cell.styles.minCellHeight = 8;
+                    data.cell.styles.cellPadding = { top: 2, bottom: 2, left: 3, right: 3 };
+                },
+                willDrawCell: (data) => {
+                    if (data.section === 'body' && data.column.index === 0) data.cell.text = [];
+                },
+                didDrawCell: (data) => {
+                    if (data.section !== 'body' || data.column.index !== 0) return;
+                    const cell = data.cell;
+                    const estado = String(cell.raw || '—');
+                    const [fundo, texto] = coresPDF[cor(estado)];
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8);
+                    const linhas = doc.splitTextToSize(estado, cell.width - 6);
+                    const h = linhas.length * 3.2 + 2;
+                    const wBadge = Math.min(cell.width - 4,
+                        Math.max(...linhas.map(linha => doc.getTextWidth(linha))) + 4);
+                    const x = cell.x + 2;
+                    const yBadge = cell.y + (cell.height - h) / 2;
+                    doc.setFillColor(...fundo);
+                    doc.roundedRect(x, yBadge, wBadge, h, 1, 1, 'F');
+                    doc.setTextColor(...texto);
+                    linhas.forEach((linha, i) => doc.text(linha, x + wBadge / 2,
+                        yBadge + 3.2 + i * 3.2, { align: 'center' }));
+                    doc.setTextColor(0);
+                    doc.setFont('helvetica', 'normal');
+                },
                 columnStyles: {
-                    0: { cellWidth: 28 },
+                    0: { cellWidth: 32 },
                     1: { cellWidth: 15 },
                     2: { cellWidth: 27 },
-                    3: { cellWidth: 98 },
+                    3: { cellWidth: 94 },
                     4: { cellWidth: 35, halign: 'right' },
                     5: { cellWidth: 35, halign: 'right' },
                     6: { cellWidth: 35, halign: 'right' },
@@ -418,9 +448,10 @@
         }
     }
     document.addEventListener('DOMContentLoaded', () => {
-        if (typeof formatCurrency !== 'function') {
+        if (!window.AppFormatters || typeof AppFormatters.percentagem !== 'function' ||
+            typeof AppFormatters.currency !== 'function' || typeof AppFormatters.number !== 'function') {
             mensagem(
-                'Formatador formatCurrency indisponível. Verifique global/js/formatadores.js.',
+                'Formatadores globais indisponíveis. Verifique global/js/formatadores.js.',
                 'danger'
             );
             return;
