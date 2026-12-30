@@ -130,7 +130,9 @@
                     type="button"
                     role="tab"
                     aria-controls="resumo"
-                    aria-selected="true">Resumo
+                    aria-selected="true"
+                  >
+                    Resumo
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -142,7 +144,9 @@
                     type="button"
                     role="tab"
                     aria-controls="historico"
-                    aria-selected="false">Histórico
+                    aria-selected="false"
+                  >
+                    Histórico
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -154,7 +158,9 @@
                     type="button"
                     role="tab"
                     aria-controls="financeiro"
-                    aria-selected="false">Planeamento
+                    aria-selected="false"
+                  >
+                    Planeamento
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -166,19 +172,23 @@
                     type="button"
                     role="tab"
                     aria-controls="faturas"
-                    aria-selected="false">Faturas
+                    aria-selected="false"
+                  >
+                    Faturas
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                  <button 
-                    class="nav-link" 
-                    id="conferencia-tab" 
-                    data-bs-toggle="tab" 
-                    data-bs-target="#conferencia" 
-                    type="button" 
-                    role="tab" 
-                    aria-controls="conferencia" 
-                    aria-selected="false">Auditoria
+                  <button
+                    class="nav-link"
+                    id="conferencia-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#conferencia"
+                    type="button"
+                    role="tab"
+                    aria-controls="conferencia"
+                    aria-selected="false"
+                  >
+                    Auditoria
                   </button>
                 </li>
               </ul>
@@ -187,11 +197,13 @@
               <div
                 class="btn-group"
                 role="group"
-                aria-label="Ações do processo">
+                aria-label="Ações do processo"
+              >
                 <button
                   class="btn btn-success"
                   onclick="redirectObras()"
-                  title="Ir para Obras">
+                  title="Ir para Obras"
+                >
                   <i class="fa fa-person-digging"></i>
                 </button>
                 <!--button
@@ -206,7 +218,8 @@
                   class="btn btn-secondary"
                   title="Relatório de Planeamento Financeiro"
                   onclick="gerarRelatorioProcesso()"
-                  disabled>
+                  disabled
+                >
                   <i class="fas fa-chart-line"></i>
                 </button>
                 <button
@@ -215,7 +228,8 @@
                   class="btn btn-secondary"
                   title="Relatório de Faturação"
                   onclick="imprimeRelatorio()"
-                  disabled>
+                  disabled
+                >
                   <i class="fa fa-file-pdf"></i>
                 </button>
               </div>
@@ -228,20 +242,28 @@
                 class="tab-pane fade show active"
                 id="resumo"
                 role="tabpanel"
-                aria-labelledby="resumo-tab">
+                aria-labelledby="resumo-tab"
+              >
                 <div
                   class="processo-resumo-layout sem-geografia"
-                  id="processoResumoLayout">
+                  id="processoResumoLayout"
+                >
                   <div id="lstResumo">A carregar resumo…</div>
                   <section
                     id="processoGeografia"
                     class="card resumo-quadro"
-                    hidden>
-                    <div class="card-header bg-info text-white d-flex align-items-center justify-content-between">
-                      <span><i
+                    hidden
+                  >
+                    <div
+                      class="card-header bg-info text-white d-flex align-items-center justify-content-between"
+                    >
+                      <span
+                        ><i
                           class="fas fa-map-marked-alt mr-2"
-                          aria-hidden="true">
-                        </i>Localização geográfica
+                          aria-hidden="true"
+                        >
+                        </i
+                        >Localização geográfica
                       </span>
                       <a
                         id="processoGeoAbrir"
@@ -249,25 +271,29 @@
                         target="_blank"
                         rel="noopener noreferrer"
                         hidden
-                        aria-label="Abrir imagem cartográfica">
-                        <i class="fas fa-expand" aria-hidden="true"></i></a>
+                        aria-label="Abrir imagem cartográfica"
+                      >
+                        <i class="fas fa-expand" aria-hidden="true"></i
+                      ></a>
                     </div>
                     <div class="card-body p-2">
                       <div
                         id="processoGeoEstado"
-                        class="text-muted text-center p-4">
+                        class="text-muted text-center p-4"
+                      >
                         Representação cartográfica por configurar.
                       </div>
                       <img
                         id="processoGeoImagem"
                         class="img-fluid w-100"
                         alt="Representação geográfica da empreitada"
-                        hidden/>
+                        hidden
+                      />
                       <div
                         id="processoGeoLegenda"
                         class="small text-muted mt-2"
-                        hidden>
-                      </div>
+                        hidden
+                      ></div>
                     </div>
                   </section>
                   <div id="lstRelacoes" class="small">
@@ -281,7 +307,8 @@
                 class="tab-pane fade"
                 id="historico"
                 role="tabpanel"
-                aria-labelledby="historico-tab">
+                aria-labelledby="historico-tab"
+              >
                 <div id="lstHistorico">
                   <strong>O histórico é listado aqui...</strong>
                 </div>
@@ -292,7 +319,8 @@
                 class="tab-pane fade"
                 id="financeiro"
                 role="tabpanel"
-                aria-labelledby="financeiro-tab">
+                aria-labelledby="financeiro-tab"
+              >
                 <div id="lstFinanceiro"></div>
               </div>
 
@@ -301,7 +329,8 @@
                 class="tab-pane fade"
                 id="faturas"
                 role="tabpanel"
-                aria-labelledby="faturas-tab">
+                aria-labelledby="faturas-tab"
+              >
                 <div class="row">
                   <div class="col-md-12">
                     <div id="lstFaturas">
@@ -314,11 +343,12 @@
                 </div>
                 --></div>
               </div>
-              <div 
-                class="tab-pane fade" 
-                id="conferencia" 
-                role="tabpanel" 
-                aria-labelledby="conferencia-tab">
+              <div
+                class="tab-pane fade"
+                id="conferencia"
+                role="tabpanel"
+                aria-labelledby="conferencia-tab"
+              >
                 <div id="lstConferencia"></div>
               </div>
             </div>
@@ -364,6 +394,5 @@
     <!-- Acesso pelo Menu Principal
     <script src="js/acessoAdmin.js?v=1"></script>
     -->
-
   </body>
 </html>
